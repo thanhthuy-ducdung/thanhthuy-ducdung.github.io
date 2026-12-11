@@ -164,6 +164,21 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .cover__guest strong { font-style: normal; font-weight: 500; font-size: 1.15rem; color: var(--brown-deep); }
 .cover .btn { margin-top: 1.4rem; }
 
+/* 3D card cover (js/card3d.js): the card fills the screen, only the button stays, under the card */
+.cover__stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.cover--3d .envelope {
+  position: absolute;
+  left: 50%;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: auto;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.cover--3d .envelope > :not(#openBtn) { display: none; }
+.cover--3d .envelope .btn { margin-top: 0; white-space: nowrap; box-shadow: var(--shadow); }
+
 .petals { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .petals--page { position: fixed; z-index: 30; animation: petals-in 2.5s ease 1s both; }
 .petals--page .petal { opacity: .6; }

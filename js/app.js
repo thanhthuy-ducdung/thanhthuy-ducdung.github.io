@@ -488,19 +488,38 @@
       audio.addEventListener('pause', () => setPlaying(false));
     }
 
+    // The music starts only when the visitor presses "Mở thiệp"; the music button then appears to switch it off.
+    let musicStarted = false;
+    const startMusic = () => {
+      if (musicStarted || !tracks.length) return;
+      musicStarted = true;
+      musicBtn.hidden = false;
+      audio.play().catch(() => {});
+    };
+
+    // With the 3D card (js/card3d.js), the first press opens the card on the table
+    // and the second press goes on to the full invitation.
+    let cardOpened = false;
     $('#openBtn').addEventListener('click', () => {
+      const card3d = window.weddingCard3D;
+      if (card3d && !cardOpened) {
+        cardOpened = true;
+        startMusic();
+        card3d.open();
+        $('#openBtn').textContent = 'Xem thiệp mời';
+        return;
+      }
       toTop();                                    // the invitation always opens at its first page
       cover.classList.add('is-opening', 'is-open');
       document.body.classList.remove('is-locked');
       toTop();
       requestAnimationFrame(toTop);
-      // The music starts only when the visitor presses "Mở thiệp"; the music button then appears to switch it off.
-      if (tracks.length) {
-        musicBtn.hidden = false;
-        audio.play().catch(() => {});
-      }
+      startMusic();
       spawnPetals($('#pagePetals'), 12);
-      setTimeout(() => { $('#petals').textContent = ''; }, 1800);
+      setTimeout(() => {
+        $('#petals').textContent = '';
+        if (card3d) card3d.stop();
+      }, 1800);
     });
   }
 
