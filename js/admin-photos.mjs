@@ -3,6 +3,17 @@ import { listUploadedPhotos, loadAlbum, readOriginalPhoto, saveAlbum, uploadAlbu
 import { prepareAlbumPhoto } from './prepare-album-photo.mjs?v=original';
 
 const draftKey = 'wedding-album-draft';
+const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
+const fileOrder = new Intl.Collator('vi', { numeric: true });
+
+function collectPhotoFiles(fileList, fromFolder) {
+  const images = Array.from(fileList).filter((file) => imageTypes.includes(file.type));
+  const omitted = fromFolder ? Math.max(0, images.length - maxWeddingPhotos) : 0;
+  if (fromFolder) {
+    images.sort((a, b) => fileOrder.compare(a.webkitRelativePath || a.name, b.webkitRelativePath || b.name));
+  }
+  return { images: fromFolder ? images.slice(0, maxWeddingPhotos) : images, omitted };
+}
 
 export async function initPhotoSelection() {
   const byId = (id) => document.getElementById(id);
@@ -130,14 +141,20 @@ export async function initPhotoSelection() {
   for (const id of photoIds) appendPhoto(id, `assets/thumbs/${id}.webp`);
   for (const input of [files, folder]) {
     input.addEventListener('change', () => {
-      if (input.files.length) (input === files ? folder : files).value = '';
+      if (input.files.length) {
+        (input === files ? folder : files).value = '';
+        const { images, omitted } = collectPhotoFiles(input.files, input === folder);
+        uploadStatus.textContent = omitted
+          ? `Sẽ tải ${images.length} ảnh đầu theo tên file. Bỏ qua ${omitted} ảnh còn lại.`
+          : '';
+      } else uploadStatus.textContent = '';
       refreshSelection();
     });
   }
   upload.addEventListener('click', async () => {
     if (uploading) return;
-    const selectedFiles = Array.from(files.files.length ? files.files : folder.files)
-      .filter((file) => ['image/jpeg', 'image/png', 'image/webp'].includes(file.type));
+    const fromFolder = !files.files.length;
+    const { images: selectedFiles, omitted } = collectPhotoFiles(fromFolder ? folder.files : files.files, fromFolder);
     if (!selectedFiles.length) {
       uploadStatus.textContent = 'Chưa có ảnh JPG, PNG hoặc WebP trong phần đã chọn.';
       return;
@@ -175,6 +192,7 @@ export async function initPhotoSelection() {
     refreshSelection();
     uploadStatus.textContent = [
       `Đã tải ${added} ảnh vào kho.`,
+      omitted ? `Đã bỏ qua ${omitted} ảnh ngoài 30 ảnh đầu của thư mục.` : '',
       duplicates ? `${duplicates} ảnh đã có trong kho.` : '',
       failed ? `${failed} ảnh chưa tải được. Dùng JPG, PNG hoặc WebP tối đa 30 MB mỗi file.` : '',
     ].filter(Boolean).join(' ');
