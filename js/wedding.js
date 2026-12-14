@@ -294,7 +294,7 @@
           wishRequest += 1;
           list.prepend(wishItem(row));
           if (list.children.length > 12) list.lastElementChild.remove();
-          wall.hidden = false;
+          byId('wish-wall-status').hidden = true;
           wall.scrollIntoView({ block: 'start', behavior: reducedMotion.matches ? 'instant' : 'smooth' });
         }
       } catch {
@@ -352,16 +352,25 @@
 
   let wishRequest = 0;
   async function loadWishes() {
-    if (!databaseUrl || !databaseKey) return;
+    const status = byId('wish-wall-status');
     const request = ++wishRequest;
+    status.textContent = 'Đang tải lời chúc…';
     try {
+      if (!databaseUrl || !databaseKey) throw new Error('Database unavailable');
       const response = await fetch(`${databaseUrl}/rest/v1/wishes?select=name,message&side=eq.${encodeURIComponent(wishSide)}&approved=eq.true&order=created_at.desc&limit=12`, { headers: headers() });
-      if (!response.ok) return;
+      if (!response.ok) throw new Error('Could not load wishes');
       const wishes = await response.json();
-      if (request !== wishRequest || !Array.isArray(wishes) || !wishes.length) return;
+      if (request !== wishRequest) return;
+      if (!Array.isArray(wishes)) throw new Error('Unexpected wishes response');
       byId('wish-list').replaceChildren(...wishes.map(wishItem));
-      byId('wish-wall').hidden = false;
-    } catch { /* the invitation stays usable if the guestbook cannot load */ }
+      status.hidden = wishes.length > 0;
+      if (!wishes.length) status.textContent = 'Chưa có lời chúc nào.';
+    } catch {
+      if (request === wishRequest) {
+        status.hidden = false;
+        status.textContent = 'Chưa tải được lời chúc. Bạn thử tải lại trang nhé.';
+      }
+    }
   }
   const guestbook = byId('hoi-dap');
   let wishObserver;

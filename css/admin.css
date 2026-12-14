@@ -112,7 +112,8 @@ tr.group.no td { background: #f4e6e4; color: var(--no); }
 .wish__time { font-size: .85rem; color: var(--wine); }
 .wish__state { margin-left: auto; font-size: .85rem; }
 .wish__text { margin: 0 0 10px; white-space: pre-wrap; word-break: break-word; }
-.wish__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.wish__actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.wish__side { width: auto; min-height: 38px; margin-top: 0; padding: .25rem .65rem; font-size: .9rem; }
 .msg { min-height: 1.4em; text-align: center; color: var(--no); }
 .msg.ok { color: var(--ok); }
 
