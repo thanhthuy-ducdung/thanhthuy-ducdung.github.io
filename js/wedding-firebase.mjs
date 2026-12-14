@@ -73,6 +73,20 @@ export async function uploadAlbumPhoto({ id, thumb, full, original, type }) {
   return batch.commit();
 }
 
+export async function deleteUploadedPhoto(id) {
+  const reference = doc(db, 'albumOriginals', id);
+  const original = await getDoc(reference);
+  const batch = writeBatch(db);
+  const chunks = original.get('chunks') || 0;
+  for (let index = 0; index < chunks; index += 1) {
+    batch.delete(doc(reference, 'parts', String(index)));
+  }
+  batch.delete(reference);
+  batch.delete(doc(db, 'albumUploads', id));
+  batch.delete(doc(db, 'albumUploadImages', id));
+  return batch.commit();
+}
+
 function records(snapshot) {
   return snapshot.docs.map((entry) => {
     const row = entry.data();

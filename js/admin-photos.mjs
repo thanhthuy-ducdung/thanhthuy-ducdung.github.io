@@ -1,5 +1,5 @@
 import { defaultAlbum, fullPhoto, isUploadedPhoto, maxAlbumPhotos, maxWeddingPhotos, photoIds, validAlbum } from './wedding-album.mjs?v=total-30';
-import { listUploadedPhotos, loadAlbum, readOriginalPhoto, saveAlbum, uploadAlbumPhoto } from './wedding-firebase.mjs?v=total-30';
+import { deleteUploadedPhoto, listUploadedPhotos, loadAlbum, readOriginalPhoto, saveAlbum, uploadAlbumPhoto } from './wedding-firebase.mjs?v=delete-upload';
 import { prepareAlbumPhoto } from './prepare-album-photo.mjs?v=original';
 
 const draftKey = 'wedding-album-draft';
@@ -15,7 +15,7 @@ function collectPhotoFiles(fileList, fromFolder) {
   return { images: fromFolder ? images.slice(0, maxWeddingPhotos) : images, omitted };
 }
 
-export async function initPhotoSelection() {
+export async function initPhotoSelection(confirmDeletion) {
   const byId = (id) => document.getElementById(id);
   const count = byId('photo-selection-count');
   const status = byId('photo-selection-status');
@@ -31,10 +31,12 @@ export async function initPhotoSelection() {
   const [published, uploads] = await Promise.all([loadAlbum(), listUploadedPhotos()]);
   const knownPhotos = new Set([...photoIds, ...uploads.map((photo) => photo.id)]);
   const initial = validAlbum(published) ? published : defaultAlbum;
+  let publishedIds = new Set([initial.cover, ...initial.photos]);
   let cover = initial.cover;
   let photos = new Set(initial.photos);
   let saving = false;
   let uploading = false;
+  let deleting = false;
   const controls = new Map();
 
   try {
@@ -51,18 +53,19 @@ export async function initPhotoSelection() {
 
   function refreshSelection() {
     count.textContent = `${photos.size} / ${maxAlbumPhotos} ảnh album · Ảnh bìa ${photoLabel(cover)}`;
-    save.disabled = saving || uploading || !validAlbum(selection());
+    save.disabled = saving || uploading || deleting || !validAlbum(selection());
     files.disabled = uploading;
     folder.disabled = uploading;
     upload.disabled = uploading || (!files.files.length && !folder.files.length);
     copy.disabled = !validAlbum(selection());
-    for (const [id, { album, coverButton, card }] of controls) {
+    for (const [id, { album, coverButton, card, removeButton }] of controls) {
       album.checked = photos.has(id);
       album.disabled = saving || id === cover;
       coverButton.disabled = saving;
       coverButton.setAttribute('aria-pressed', String(id === cover));
       coverButton.textContent = id === cover ? 'Ảnh bìa' : 'Chọn làm bìa';
       card.classList.toggle('is-selected', album.checked || id === cover);
+      if (removeButton) removeButton.disabled = saving || uploading || deleting;
     }
   }
 
@@ -132,9 +135,41 @@ export async function initPhotoSelection() {
       editSelection();
     });
     card.append(preview, caption, label, coverButton);
+    let removeButton;
+    if (isUploadedPhoto(id)) {
+      removeButton = document.createElement('button');
+      removeButton.type = 'button';
+      removeButton.className = 'btn small danger';
+      removeButton.textContent = 'Xóa khỏi kho';
+      removeButton.addEventListener('click', async () => {
+        if (deleting || saving || uploading) return;
+        if (publishedIds.has(id) || cover === id) {
+          status.textContent = 'Ảnh đang dùng trên thiệp hoặc làm bìa. Hãy đổi ảnh và lưu lên thiệp trước khi xóa.';
+          return;
+        }
+        if (!(await confirmDeletion('Xóa ảnh khỏi kho', labelText, `Ảnh ${labelText} sẽ bị xóa khỏi kho ảnh. Bạn có muốn tiếp tục?`))) return;
+        deleting = true;
+        refreshSelection();
+        try {
+          await deleteUploadedPhoto(id);
+          knownPhotos.delete(id);
+          controls.delete(id);
+          card.remove();
+          if (thumb.startsWith('blob:')) URL.revokeObjectURL(thumb);
+          if (photos.delete(id)) editSelection();
+          status.textContent = 'Đã xóa ảnh khỏi kho.';
+        } catch {
+          status.textContent = 'Chưa xóa được ảnh. Nếu ảnh đang dùng trên thiệp, hãy thay ảnh và lưu trước.';
+        } finally {
+          deleting = false;
+          refreshSelection();
+        }
+      });
+      card.append(removeButton);
+    }
     if (prepend) grid.prepend(card);
     else grid.append(card);
-    controls.set(id, { album, coverButton, card });
+    controls.set(id, { album, coverButton, card, removeButton });
   }
 
   for (const { id, thumb } of uploads) appendPhoto(id, thumb);
@@ -217,12 +252,14 @@ export async function initPhotoSelection() {
     }
   });
   save.addEventListener('click', async () => {
-    if (saving || !validAlbum(selection())) return;
+    if (saving || uploading || deleting || !validAlbum(selection())) return;
     saving = true;
     refreshSelection();
     status.textContent = 'Đang lưu lên thiệp…';
     try {
-      await saveAlbum(selection());
+      const next = selection();
+      await saveAlbum(next);
+      publishedIds = new Set([next.cover, ...next.photos]);
       status.textContent = 'Đã cập nhật ảnh trên thiệp.';
       try { localStorage.removeItem(draftKey); } catch { /* optional draft */ }
     } catch {

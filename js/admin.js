@@ -276,11 +276,11 @@
   }
 
   // ----- actions ---------------------------------------------------------
-  function confirmDeletion(title, name) {
+  function confirmDeletion(title, name, description = `${title} của “${name}” sẽ xóa mục này vĩnh viễn.`) {
     const dialog = $('#delete-dialog');
     if (dialog.open) return Promise.resolve(false);
     $('#delete-title').textContent = `${title}?`;
-    $('#delete-description').textContent = `${title} của “${name}” sẽ xóa mục này vĩnh viễn.`;
+    $('#delete-description').textContent = description;
     $('#delete-confirm').textContent = title;
     dialog.returnValue = '';
     return new Promise((resolve) => {
@@ -342,7 +342,7 @@
     $('#guest-section-link').toggleAttribute('aria-current', !choosingPhotos);
     $('#photo-section-link').toggleAttribute('aria-current', choosingPhotos);
     if (choosingPhotos && !photoSelection) {
-      photoSelection = import('./admin-photos.mjs?v=folder-30').then(({ initPhotoSelection }) => initPhotoSelection()).catch(() => {
+      photoSelection = import('./admin-photos.mjs?v=delete-upload').then(({ initPhotoSelection }) => initPhotoSelection(confirmDeletion)).catch(() => {
         photoSelection = null;
         $('#photo-selection-count').textContent = 'Chưa tải được bộ ảnh. Bạn thử tải lại trang nhé.';
       });

@@ -39,6 +39,7 @@ service cloud.firestore {
     match /albumUploads/{id} {
       allow get: if admin() || albumUsesPhoto(id);
       allow list: if admin();
+      allow delete: if admin() && !albumUsesPhoto(id);
       allow create, update: if admin() && id.matches('upload-[0-9a-f]{64}')
         && request.resource.data.keys().hasOnly(['image', 'created_at'])
         && request.resource.data.image is bytes && request.resource.data.image.size() <= 32768
@@ -46,12 +47,14 @@ service cloud.firestore {
     }
     match /albumUploadImages/{id} {
       allow get: if admin() || albumUsesPhoto(id);
+      allow delete: if admin() && !albumUsesPhoto(id);
       allow create, update: if admin() && id.matches('upload-[0-9a-f]{64}')
         && request.resource.data.keys().hasOnly(['image'])
         && request.resource.data.image is bytes && request.resource.data.image.size() <= 819200;
     }
     match /albumOriginals/{id} {
       allow get: if admin() || albumUsesPhoto(id);
+      allow delete: if admin() && !albumUsesPhoto(id);
       allow create, update: if admin() && id.matches('upload-[0-9a-f]{64}')
         && request.resource.data.keys().hasOnly(['chunks', 'type'])
         && request.resource.data.chunks is int && request.resource.data.chunks > 0
@@ -59,6 +62,7 @@ service cloud.firestore {
         && request.resource.data.type in ['image/jpeg', 'image/png', 'image/webp'];
       match /parts/{part} {
         allow get: if admin() || albumUsesPhoto(id);
+        allow delete: if admin() && !albumUsesPhoto(id);
         allow create, update: if admin() && id.matches('upload-[0-9a-f]{64}')
           && part.matches('([0-9]|[1-3][0-9]|4[0-4])')
           && request.resource.data.keys().hasOnly(['data'])
