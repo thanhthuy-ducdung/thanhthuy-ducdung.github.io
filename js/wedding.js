@@ -5,7 +5,7 @@
   const sides = ['bride', 'groom'];
   const sidePaths = { bride: 'nhagai', groom: 'nhatrai' };
   const slug = location.pathname.split('/').filter(Boolean).at(-1);
-  const pathSide = sides.find((side) => sidePaths[side] === slug);
+  const pathSide = sides.find((side) => sidePaths[side] === slug || (side === 'groom' && slug === 'thiep-nhatrai'));
   const requestedTab = sides.indexOf(pathSide || search.get('side'));
   const assetPrefix = pathSide ? '../' : '';
   const labels = { bride: 'Nhà gái', groom: 'Nhà trai' };

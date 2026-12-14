@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
 const template = await readFile(new URL('index.html', root), 'utf8');
-const invitations = { nhatrai: 'Lễ Thành Hôn', nhagai: 'Lễ Vu Quy' };
+const invitations = { nhatrai: 'Lễ Thành Hôn', nhagai: 'Lễ Vu Quy', 'thiep-nhatrai': 'Lễ Thành Hôn' };
 
 for (const [slug, title] of Object.entries(invitations)) {
   const path = new URL(slug + '/', root);
@@ -17,7 +17,7 @@ for (const [slug, title] of Object.entries(invitations)) {
     .replace('property="og:title" content="', 'property="og:title" content="' + title + ' · ')
     .replace('property="og:url" content="https://thanhthuy-ducdung.github.io/"', 'property="og:url" content="https://thanhthuy-ducdung.github.io/' + slug + '/"');
 
-  const page = slug === 'nhatrai'
+  const page = title === invitations.nhatrai
     ? html
       .replace('Thiệp cưới Thanh Thúy & Đức Dũng">', 'Thiệp cưới Đức Dũng &amp; Thanh Thúy">')
       .replace('Thanh Thúy<br><span>&amp;</span><br>Đức Dũng', 'Đức Dũng<br><span>&amp;</span><br>Thanh Thúy')
