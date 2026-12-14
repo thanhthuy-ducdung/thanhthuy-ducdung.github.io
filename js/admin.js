@@ -4,6 +4,7 @@
   'use strict';
 
   const $ = (sel, root = document) => root.querySelector(sel);
+  const expandedWishIds = new Set();
 
   let session;
   let store;
@@ -49,6 +50,7 @@
     $('#sync-status').textContent = '';
     rsvps = [];
     wishes = [];
+    expandedWishIds.clear();
     $('#password').value = '';
     show('login');
     say(message || '', false);
@@ -226,18 +228,49 @@
       top.append(el('span', 'wish__name', w.name), sideTag,
         el('span', 'wish__time', fmt(w.created_at)),
         el('span', 'wish__state ' + (w.approved ? 'yes' : 'no'), w.approved ? 'Đang hiện trên thiệp' : 'Đã ẩn'));
+      const message = el('p', 'wish__text', w.message);
+      message.id = `admin-wish-message-${w.id}`;
       const actions = el('div', 'wish__actions');
+      const preview = el('button', 'btn small wish__preview');
+      preview.type = 'button';
+      preview.setAttribute('aria-controls', message.id);
+      preview.hidden = true;
+      function updatePreview() {
+        const expanded = expandedWishIds.has(w.id);
+        message.classList.toggle('wish__text--collapsed', !expanded);
+        preview.setAttribute('aria-expanded', String(expanded));
+        preview.textContent = expanded ? 'Thu gọn' : 'Xem thêm';
+      }
+      preview.addEventListener('click', () => {
+        if (expandedWishIds.has(w.id)) expandedWishIds.delete(w.id);
+        else expandedWishIds.add(w.id);
+        updatePreview();
+        updateWishPreviews();
+      });
+      updatePreview();
       const toggle = el('button', 'btn small', w.approved ? 'Ẩn' : 'Hiện lại');
       toggle.type = 'button';
       toggle.addEventListener('click', () => setApproved(w, !w.approved));
       const del = el('button', 'btn small danger', 'Xóa');
       del.type = 'button';
       del.addEventListener('click', () => removeWish(w));
-      actions.append(toggle, del);
-      li.append(top, el('p', 'wish__text', w.message), actions);
+      actions.append(preview, toggle, del);
+      li.append(top, message, actions);
       list.append(li);
     });
     $('#wishEmpty').hidden = visibleWishes.length > 0;
+    updateWishPreviews();
+  }
+
+  function updateWishPreviews() {
+    const list = $('#wishAdmin');
+    if (!list.clientWidth) return;
+    for (const item of list.children) {
+      const preview = $('.wish__preview', item);
+      const message = $('.wish__text', item);
+      preview.hidden = preview.getAttribute('aria-expanded') === 'false'
+        && message.scrollHeight <= message.clientHeight + 1;
+    }
   }
 
   // ----- actions ---------------------------------------------------------
@@ -328,6 +361,7 @@
     $('#delete-confirm').addEventListener('click', () => $('#delete-dialog').close('delete'));
     $('#logout').addEventListener('click', () => auth.signOut().then(() => say('Đã đăng xuất.', true)).catch(() => say('Chưa đăng xuất được.', false)));
     $('#refresh').addEventListener('click', startSync);
+    new ResizeObserver(updateWishPreviews).observe($('#wishAdmin'));
     $('#q').addEventListener('input', renderRsvps);
     document.querySelectorAll('#sideSeg .seg__btn').forEach((btn) => btn.addEventListener('click', () => {
       sideFilter = btn.dataset.side;
