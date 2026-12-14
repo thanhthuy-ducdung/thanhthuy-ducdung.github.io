@@ -248,14 +248,14 @@
         updateWishPreviews();
       });
       updatePreview();
-      const toggle = el('button', 'wish__link', w.approved ? 'Ẩn' : 'Hiện lại');
+      const toggle = el('button', 'wish__link wish__link--visibility', w.approved ? 'Ẩn' : 'Hiện lại');
       toggle.type = 'button';
       toggle.addEventListener('click', () => setApproved(w, !w.approved));
       const del = el('button', 'wish__link wish__link--danger', 'Xóa');
       del.type = 'button';
       del.addEventListener('click', () => removeWish(w));
-      actions.append(toggle, del);
-      li.append(top, message, preview, actions);
+      actions.append(preview, toggle, del);
+      li.append(top, message, actions);
       list.append(li);
     });
     $('#wishEmpty').hidden = visibleWishes.length > 0;
