@@ -1,4 +1,4 @@
-import { defaultAlbum, fullPhoto, isUploadedPhoto, maxAlbumPhotos, maxWeddingPhotos, photoIds, validAlbum } from './wedding-album.mjs?v=total-30';
+import { defaultAlbum, fullPhoto, isLandscapeImage, isUploadedPhoto, landscapePhotoIds, maxAlbumPhotos, maxWeddingPhotos, photoIds, validAlbum } from './wedding-album.mjs?v=landscape';
 import { deleteUploadedPhoto, listUploadedPhotos, loadAlbum, readOriginalPhoto, saveAlbum, uploadAlbumPhoto } from './wedding-firebase.mjs?v=delete-upload';
 import { prepareAlbumPhoto } from './prepare-album-photo.mjs?v=original';
 
@@ -18,6 +18,7 @@ function collectPhotoFiles(fileList, fromFolder) {
 export async function initPhotoSelection(confirmDeletion) {
   const byId = (id) => document.getElementById(id);
   const count = byId('photo-selection-count');
+  const landscapeHint = byId('photo-landscape-hint');
   const status = byId('photo-selection-status');
   const save = byId('photo-save');
   const copy = byId('photo-copy');
@@ -29,6 +30,10 @@ export async function initPhotoSelection(confirmDeletion) {
   const upload = byId('photo-upload');
   const uploadStatus = byId('photo-upload-status');
   const [published, uploads] = await Promise.all([loadAlbum(), listUploadedPhotos()]);
+  const landscapePhotos = new Set(landscapePhotoIds);
+  await Promise.all(uploads.map(async ({ id, thumb }) => {
+    if (await isLandscapeImage(thumb)) landscapePhotos.add(id);
+  }));
   const knownPhotos = new Set([...photoIds, ...uploads.map((photo) => photo.id)]);
   const initial = validAlbum(published) ? published : defaultAlbum;
   let publishedIds = new Set([initial.cover, ...initial.photos]);
@@ -52,8 +57,10 @@ export async function initPhotoSelection(confirmDeletion) {
   }
 
   function refreshSelection() {
+    const needsLandscape = ![...photos].some((id) => landscapePhotos.has(id));
+    landscapeHint.hidden = !needsLandscape;
     count.textContent = `${photos.size} / ${maxAlbumPhotos} ảnh album · Ảnh bìa ${photoLabel(cover)}`;
-    save.disabled = saving || uploading || deleting || !validAlbum(selection());
+    save.disabled = saving || uploading || deleting || needsLandscape || !validAlbum(selection());
     files.disabled = uploading;
     folder.disabled = uploading;
     upload.disabled = uploading || (!files.files.length && !folder.files.length);
@@ -107,7 +114,7 @@ export async function initPhotoSelection(confirmDeletion) {
     });
 
     const caption = document.createElement('span');
-    caption.textContent = labelText;
+    caption.textContent = landscapePhotos.has(id) ? `${labelText} · Ngang` : labelText;
     caption.className = 'photo-picker-id';
     const label = document.createElement('label');
     const album = document.createElement('input');
@@ -214,6 +221,7 @@ export async function initPhotoSelection(confirmDeletion) {
         await uploadAlbumPhoto(photo);
         knownPhotos.add(photo.id);
         const thumbUrl = URL.createObjectURL(new Blob([photo.thumb], { type: 'image/webp' }));
+        if (await isLandscapeImage(thumbUrl)) landscapePhotos.add(photo.id);
         appendPhoto(photo.id, thumbUrl, true);
       } catch {
         failed += 1;
@@ -252,7 +260,7 @@ export async function initPhotoSelection(confirmDeletion) {
     }
   });
   save.addEventListener('click', async () => {
-    if (saving || uploading || deleting || !validAlbum(selection())) return;
+    if (save.disabled || !validAlbum(selection())) return;
     saving = true;
     refreshSelection();
     status.textContent = 'Đang lưu lên thiệp…';

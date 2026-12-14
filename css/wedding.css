@@ -140,8 +140,8 @@ button{cursor:pointer}
 .album-grid img{width:100%;height:100%;object-fit:cover;object-position:50% 43%;transition:transform .35s ease}
 .album-grid a:focus-visible{outline-offset:2px}
 .album-grid a:hover img{transform:scale(1.045)}
-.album-grid a:nth-child(4){grid-column:span 2;aspect-ratio:auto;min-height:12rem}
-.album-grid a:nth-child(4) img{aspect-ratio:16/10}
+.album-grid .album-landscape{grid-column:span 2;aspect-ratio:16/10}
+.album-grid .album-landscape img{object-fit:contain}
 .album-more{display:flex;width:fit-content;margin:1.6rem auto 0}
 .response{background:#ecddd6}
 .response-heading h2{color:var(--wine-deep)}
@@ -270,9 +270,7 @@ body:has(.opening[open]) .wish-notice{display:none}
   .venue-map{padding:0 var(--mobile-card-inset) var(--mobile-card-inset);background:transparent;border:0}
   .venue-map iframe{height:clamp(12rem,58vw,16rem)}
   .album-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .album-grid a:first-child,.album-grid a:nth-child(4){grid-column:span 2;aspect-ratio:4/3;min-height:0}
-  .album-grid a:nth-child(4) img{aspect-ratio:auto}
-  .album-grid a:first-child img{object-position:center 58%}
+  .album-grid .album-landscape{grid-column:span 2}
   .forms{grid-template-columns:1fr}
   .quick-nav{position:fixed;z-index:5;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--paper);border-top:1px solid var(--line);gap:.3rem;padding:.3rem .68rem calc(.3rem + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px #43292315}
   .quick-nav a{min-height:46px;display:grid;place-items:center;border-radius:5px;color:var(--wine-deep);font-size:.88rem;font-weight:650}

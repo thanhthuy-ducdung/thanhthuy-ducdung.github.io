@@ -15,6 +15,17 @@ export const defaultAlbum = {
 export const maxWeddingPhotos = 30;
 export const maxAlbumPhotos = maxWeddingPhotos - 1;
 
+export const landscapePhotoIds = new Set([5408, 5484, 5490, 5749, 5781, 5845, 5985, 5986, 5990, 6286, 6528]);
+
+export function isLandscapeImage(source) {
+  const image = new Image();
+  return new Promise((resolve) => {
+    image.onload = () => resolve(image.naturalWidth > image.naturalHeight);
+    image.onerror = () => resolve(false);
+    image.src = source;
+  });
+}
+
 export function isUploadedPhoto(id) {
   return typeof id === 'string' && /^upload-[0-9a-f]{64}$/.test(id);
 }

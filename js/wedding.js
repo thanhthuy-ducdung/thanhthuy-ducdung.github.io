@@ -205,6 +205,7 @@
       const anchor = document.createElement('a');
       const image = document.createElement('img');
       anchor.href = photo.href || photo.full;
+      if (photo.wide) anchor.className = 'album-landscape';
       image.src = photo.thumb;
       image.alt = photo.alt;
       image.loading = 'lazy';
@@ -226,7 +227,7 @@
   dataStore.then(async (store) => {
     const album = await store.loadAlbum();
     if (!album) return;
-    const { fullPhoto, defaultAlbum, isUploadedPhoto, validAlbum } = await import(new URL(`${assetPrefix}js/wedding-album.mjs?v=total-30`, document.baseURI).href);
+    const { fullPhoto, defaultAlbum, isLandscapeImage, isUploadedPhoto, landscapePhotoIds, validAlbum } = await import(new URL(`${assetPrefix}js/wedding-album.mjs?v=landscape`, document.baseURI).href);
     if (!validAlbum(album)) return;
     const cover = document.querySelector('.cover-photo picture');
     if (album.cover !== defaultAlbum.cover) {
@@ -249,6 +250,14 @@
       const full = fullPhoto(id, assetPrefix);
       return originalPhotos.get(full) || { full, thumb: `${assetPrefix}assets/thumbs/${id}.webp`, alt: 'Ảnh cưới Thanh Thúy và Đức Dũng' };
     }));
+    const candidates = await Promise.all(album.photos.map((id, index) =>
+      isUploadedPhoto(id) ? isLandscapeImage(photos[index].thumb) : landscapePhotoIds.has(id)));
+    const wideIndex = candidates[3] ? 3 : candidates.findIndex(Boolean);
+    if (wideIndex !== -1) {
+      const [widePhoto] = photos.splice(wideIndex, 1);
+      widePhoto.wide = true;
+      photos.splice(Math.min(3, photos.length), 0, widePhoto);
+    }
     grid.replaceChildren(...albumEntries(albumExpanded ? photos : photos.slice(0, initialPhotos.length)));
     more.hidden = albumExpanded || photos.length <= initialPhotos.length;
     albumSection.hidden = photos.length === 0;
