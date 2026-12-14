@@ -234,14 +234,18 @@
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         form.reset();
         if (form === rsvp) { rsvp.elements.side.value = values.get('side'); syncGuests(); }
+        status.textContent = confirmation;
         if (form === wish) {
           const list = byId('wish-list');
+          const wall = byId('wish-wall');
+          // An older read may finish after the insert.
+          wishObserver?.disconnect();
+          wishRequest += 1;
           list.prepend(wishItem(row));
           if (list.children.length > 12) list.lastElementChild.remove();
-          byId('wish-wall').hidden = false;
-          loadWishes();
+          wall.hidden = false;
+          wall.scrollIntoView({ block: 'start', behavior: reducedMotion.matches ? 'instant' : 'smooth' });
         }
-        status.textContent = confirmation;
       } catch {
         status.textContent = 'Gửi chưa thành công. Bạn thử lại giúp mình nhé.';
       } finally {
@@ -289,12 +293,13 @@
     } catch { /* the invitation stays usable if the guestbook cannot load */ }
   }
   const guestbook = byId('hoi-dap');
+  let wishObserver;
   if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      observer.disconnect();
+    wishObserver = new IntersectionObserver((entries) => {
+      if (wishRequest || !entries.some((entry) => entry.isIntersecting)) return;
+      wishObserver.disconnect();
       loadWishes();
     });
-    observer.observe(guestbook);
+    wishObserver.observe(guestbook);
   } else loadWishes();
 })();
