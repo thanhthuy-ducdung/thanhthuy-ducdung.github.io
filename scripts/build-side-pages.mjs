@@ -10,7 +10,8 @@ for (const [slug, title] of Object.entries(invitations)) {
   const html = template
     .replace(/\b(href|src|srcset)="((?:assets|css|js|lich)\/|config\.js)/g, '$1="../$2')
     .replace('<title>', '<title>' + title + ' · ')
-    .replace('property="og:title" content="', 'property="og:title" content="' + title + ' · ');
+    .replace('property="og:title" content="', 'property="og:title" content="' + title + ' · ')
+    .replace('property="og:url" content="https://thanhthuy-ducdung.github.io/"', 'property="og:url" content="https://thanhthuy-ducdung.github.io/' + slug + '/"');
 
   await mkdir(path, { recursive: true });
   await writeFile(new URL('index.html', path), html);
