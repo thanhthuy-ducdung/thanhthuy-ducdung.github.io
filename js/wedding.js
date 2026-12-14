@@ -55,7 +55,7 @@
     });
   }
 
-  function showSide(side, updateUrl = false) {
+  function showSchedule(side) {
     sides.forEach((key, index) => {
       const selected = key === side;
       tabs[index].setAttribute('aria-selected', String(selected));
@@ -65,29 +65,21 @@
       panel.setAttribute('aria-labelledby', tabs[index].id);
       panel.hidden = !selected;
     });
-    rsvp.elements.side.value = side;
-    if (updateUrl) {
-      const url = new URL(location.href);
-      if (pathSide) {
-        url.pathname = new URL(`../${sidePaths[side]}/`, url).pathname;
-        url.searchParams.delete('side');
-      } else {
-        url.searchParams.set('side', side);
-      }
-      try { history.replaceState(null, '', url); } catch { /* local file view */ }
-    }
   }
 
-  showSide(initialSide);
+  showSchedule(initialSide);
+  const rsvpSide = rsvp.elements.side;
+  rsvpSide.value = initialSide;
+  rsvpSide.disabled = requestedTab !== -1;
   document.querySelector('.side-switch').hidden = false;
   tabs.forEach((tab, index) => {
-    tab.addEventListener('click', () => showSide(sides[index], true));
+    tab.addEventListener('click', () => showSchedule(sides[index]));
     tab.addEventListener('keydown', (event) => {
       const next = { ArrowLeft: 1 - index, ArrowRight: 1 - index, Home: 0, End: 1 }[event.key];
       if (next === undefined) return;
       event.preventDefault();
       tabs[next].focus();
-      showSide(sides[next], true);
+      showSchedule(sides[next]);
     });
   });
 
@@ -211,7 +203,7 @@
   };
 
   function handleForm(form, table, buildRow, confirmation) {
-    const storageKey = `wedding-draft-${table}${table === 'wishes' ? '-' + initialSide : ''}`;
+    const storageKey = `wedding-draft-${table}${table === 'wishes' || requestedTab !== -1 ? '-' + initialSide : ''}`;
     const status = form.querySelector('.form-status');
     const button = form.querySelector('[type="submit"]');
     const download = form.querySelector('.form-backup');
@@ -229,7 +221,7 @@
         draft = saved;
         for (const [name, value] of Object.entries(draft.fields)) {
           const field = form.elements.namedItem(name);
-          if (field) field.value = value;
+          if (field && !field.disabled) field.value = value;
         }
         if (form === rsvp) syncGuests();
         download.hidden = false;
@@ -262,7 +254,10 @@
       }
       const fields = Object.fromEntries(values);
       delete fields.website;
-      if (form === rsvp && !('guests' in fields)) fields.guests = form.elements.guests.value;
+      if (form === rsvp) {
+        if (rsvpSide.disabled) fields.side = initialSide;
+        if (!('guests' in fields)) fields.guests = form.elements.guests.value;
+      }
       draft = { kind: table, savedAt: new Date().toISOString(), fields, row };
       let savedLocally = false;
       try {
@@ -284,13 +279,12 @@
         draft = undefined;
         download.hidden = true;
         form.reset();
-        if (form === rsvp) { rsvp.elements.side.value = values.get('side'); syncGuests(); }
+        if (form === rsvp) { rsvpSide.value = fields.side; syncGuests(); }
         status.textContent = confirmation;
         if (form === wish) {
           const list = byId('wish-list');
           const wall = byId('wish-wall');
           // An older read may finish after the insert.
-          wishObserver?.disconnect();
           wishRequest += 1;
           list.prepend(wishItem(row));
           if (list.children.length > 12) list.lastElementChild.remove();
@@ -315,7 +309,7 @@
   rsvp.elements.attending.addEventListener('change', syncGuests);
   syncGuests();
   handleForm(rsvp, 'rsvps', (values) => ({
-    name: values.get('name').trim(), side: labels[values.get('side')], attending: values.get('attending'),
+    name: values.get('name').trim(), side: labels[rsvpSide.disabled ? initialSide : values.get('side')], attending: values.get('attending'),
     guests: values.get('attending') === 'Có' ? Number(values.get('guests')) : 0, note: null,
   }), 'Hai chúng mình đã nhận được xác nhận. Cảm ơn bạn!');
   handleForm(wish, 'wishes', (values) => ({
@@ -372,14 +366,5 @@
       }
     }
   }
-  const guestbook = byId('hoi-dap');
-  let wishObserver;
-  if ('IntersectionObserver' in window) {
-    wishObserver = new IntersectionObserver((entries) => {
-      if (wishRequest || !entries.some((entry) => entry.isIntersecting)) return;
-      wishObserver.disconnect();
-      loadWishes();
-    });
-    wishObserver.observe(guestbook);
-  } else loadWishes();
+  loadWishes();
 })();
