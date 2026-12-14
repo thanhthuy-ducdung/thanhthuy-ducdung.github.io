@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {
-  collection, deleteDoc, doc, getDoc, getFirestore, limit, onSnapshot,
-  orderBy, query, serverTimestamp, setDoc, updateDoc, where,
+  Bytes, collection, deleteDoc, doc, getDoc, getDocsFromServer, getFirestore, limit, onSnapshot,
+  orderBy, query, serverTimestamp, setDoc, updateDoc, where, writeBatch,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
 const app = initializeApp({
@@ -19,6 +19,29 @@ export async function loadAlbum() {
 
 export function saveAlbum(selection) {
   return setDoc(doc(db, 'site', 'album'), selection);
+}
+
+function photoDataUrl(image) {
+  return `data:image/webp;base64,${image.toBase64()}`;
+}
+
+export async function readUploadedPhoto(id, thumbnail = false) {
+  const collectionName = thumbnail ? 'albumUploads' : 'albumUploadImages';
+  const snapshot = await getDoc(doc(db, collectionName, id));
+  return photoDataUrl(snapshot.get('image'));
+}
+
+export async function listUploadedPhotos() {
+  const photos = query(collection(db, 'albumUploads'), orderBy('created_at', 'desc'));
+  const snapshot = await getDocsFromServer(photos);
+  return snapshot.docs.map((entry) => ({ id: entry.id, thumb: photoDataUrl(entry.get('image')) }));
+}
+
+export function uploadAlbumPhoto(id, thumb, full) {
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'albumUploads', id), { image: Bytes.fromUint8Array(thumb), created_at: serverTimestamp() });
+  batch.set(doc(db, 'albumUploadImages', id), { image: Bytes.fromUint8Array(full) });
+  return batch.commit();
 }
 
 function records(snapshot) {

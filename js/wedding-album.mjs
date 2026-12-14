@@ -14,10 +14,18 @@ export const defaultAlbum = {
 
 export const albumSize = 20;
 
+export function isUploadedPhoto(id) {
+  return typeof id === 'string' && /^upload-[0-9a-f]{64}$/.test(id);
+}
+
+export function isAlbumPhoto(id) {
+  return photoIds.includes(id) || isUploadedPhoto(id);
+}
+
 export function validAlbum(album) {
-  return Boolean(album && photoIds.includes(album.cover) && Array.isArray(album.photos)
+  return Boolean(album && isAlbumPhoto(album.cover) && Array.isArray(album.photos)
     && album.photos.length === albumSize && new Set(album.photos).size === albumSize
-    && !album.photos.includes(album.cover) && album.photos.every((id) => photoIds.includes(id)));
+    && !album.photos.includes(album.cover) && album.photos.every(isAlbumPhoto));
 }
 
 export function fullPhoto(id, prefix = '') {

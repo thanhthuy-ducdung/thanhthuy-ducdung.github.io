@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'">
   <title>Quản lý khách mời</title>
   <meta name="theme-color" content="#f7f1e8">
   <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png">
-  <link rel="stylesheet" href="css/admin.css?v=photo-selection">
+  <link rel="stylesheet" href="css/admin.css?v=photo-upload">
 </head>
 <body>
 <main class="admin">
@@ -93,6 +93,12 @@
     <section id="photo-selection" aria-labelledby="photo-selection-title" hidden>
       <div class="photo-picker-bar">
         <h2 id="photo-selection-title">Chọn ảnh cưới</h2>
+        <div class="photo-upload-controls">
+          <label for="photo-files">Chọn ảnh từ máy</label>
+          <input id="photo-files" type="file" accept="image/jpeg,image/png,image/webp" multiple disabled>
+          <button class="btn small" id="photo-upload" type="button" disabled>Tải lên</button>
+          <p id="photo-upload-status" role="status"></p>
+        </div>
         <p id="photo-selection-count" role="status">Đang tải ảnh…</p>
         <button class="btn small" id="photo-copy" type="button" disabled>Sao chép danh sách</button>
         <button class="btn small solid" id="photo-save" type="button" disabled>Lưu lên thiệp</button>
@@ -117,6 +123,6 @@
   <button type="button" id="photo-picker-close" class="btn small" autofocus>Đóng ảnh</button>
   <img id="photo-picker-image" alt="">
 </dialog>
-<script src="js/admin.js?v=photo-selection"></script>
+<script src="js/admin.js?v=photo-upload"></script>
 </body>
 </html>

@@ -25,12 +25,29 @@ service cloud.firestore {
       allow get: if true;
       allow create, update: if admin()
         && request.resource.data.keys().hasOnly(['cover', 'photos'])
-        && request.resource.data.cover is int
-        && request.resource.data.cover in allowedPhotos()
+        && (request.resource.data.cover in allowedPhotos()
+          || (request.resource.data.cover is string && request.resource.data.cover.matches('upload-[0-9a-f]{64}')))
         && request.resource.data.photos is list && request.resource.data.photos.size() == 20
-        && request.resource.data.photos.hasOnly(allowedPhotos())
         && request.resource.data.photos.toSet().size() == 20
         && !(request.resource.data.cover in request.resource.data.photos);
+    }
+    function albumUsesPhoto(id) {
+      let album = get(/databases/$(database)/documents/site/album).data;
+      return album.cover == id || id in album.photos;
+    }
+    match /albumUploads/{id} {
+      allow get: if admin() || albumUsesPhoto(id);
+      allow list: if admin();
+      allow create, update: if admin() && id.matches('upload-[0-9a-f]{64}')
+        && request.resource.data.keys().hasOnly(['image', 'created_at'])
+        && request.resource.data.image is bytes && request.resource.data.image.size() <= 32768
+        && request.resource.data.created_at == request.time;
+    }
+    match /albumUploadImages/{id} {
+      allow get: if admin() || albumUsesPhoto(id);
+      allow create, update: if admin() && id.matches('upload-[0-9a-f]{64}')
+        && request.resource.data.keys().hasOnly(['image'])
+        && request.resource.data.image is bytes && request.resource.data.image.size() <= 819200;
     }
     match /wishes/{id} {
       allow read: if admin() || resource.data.approved == true;

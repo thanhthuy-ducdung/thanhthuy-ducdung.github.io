@@ -159,18 +159,24 @@
   let swipeStart;
   let albumExpanded = false;
 
-  function showPhoto(index) {
+  async function showPhoto(index) {
     photoIndex = (index + photos.length) % photos.length;
-    lightboxImage.alt = photos[photoIndex].alt;
-    lightboxImage.src = photos[photoIndex].full;
+    const photo = photos[photoIndex];
+    lightboxImage.alt = photo.alt;
+    lightboxImage.src = photo.thumb;
     byId('photo-position').textContent = `${photoIndex + 1} / ${photos.length}`;
+    try {
+      const full = photo.loadFull ? await photo.loadFull() : photo.full;
+      if (photos[photoIndex] === photo) lightboxImage.src = full;
+    } catch { /* keep the thumbnail when the full image is unavailable */ }
   }
 
   grid.addEventListener('click', (event) => {
     const anchor = event.target.closest('a');
-    if (!anchor || event.metaKey || event.ctrlKey || event.shiftKey || typeof lightbox.showModal !== 'function') return;
-    const index = photos.findIndex((photo) => photo.full === anchor.getAttribute('href'));
+    if (!anchor || typeof lightbox.showModal !== 'function') return;
+    const index = photos.findIndex((photo) => (photo.href || photo.full) === anchor.getAttribute('href'));
     if (index < 0) return;
+    if (!photos[index].loadFull && (event.metaKey || event.ctrlKey || event.shiftKey)) return;
     event.preventDefault();
     opener = anchor;
     showPhoto(index);
@@ -197,7 +203,7 @@
     return entries.map((photo) => {
       const anchor = document.createElement('a');
       const image = document.createElement('img');
-      anchor.href = photo.full;
+      anchor.href = photo.href || photo.full;
       image.src = photo.thumb;
       image.alt = photo.alt;
       image.loading = 'lazy';
@@ -214,29 +220,36 @@
     entries[0]?.focus({ preventScroll: true });
   });
 
-  const dataStore = import(new URL(`${assetPrefix}js/wedding-firebase.mjs?v=photo-selection`, document.baseURI).href);
+  const dataStore = import(new URL(`${assetPrefix}js/wedding-firebase.mjs?v=photo-upload`, document.baseURI).href);
   dataStore.catch(() => {});
-  dataStore.then((store) => store.loadAlbum()).then(async (album) => {
+  dataStore.then(async (store) => {
+    const album = await store.loadAlbum();
     if (!album) return;
-    const { fullPhoto, defaultAlbum, validAlbum } = await import(new URL(`${assetPrefix}js/wedding-album.mjs`, document.baseURI).href);
+    const { fullPhoto, defaultAlbum, isUploadedPhoto, validAlbum } = await import(new URL(`${assetPrefix}js/wedding-album.mjs?v=photo-upload`, document.baseURI).href);
     if (!validAlbum(album)) return;
     const cover = document.querySelector('.cover-photo picture');
     if (album.cover !== defaultAlbum.cover) {
-      const thumb = `${assetPrefix}assets/thumbs/${album.cover}.webp`;
-      document.querySelector('.envelope-photo').src = thumb;
-      cover.querySelector('source').srcset = fullPhoto(album.cover, assetPrefix);
-      cover.querySelector('img').src = fullPhoto(album.cover, assetPrefix);
+      const uploaded = isUploadedPhoto(album.cover);
+      const full = uploaded ? await store.readUploadedPhoto(album.cover) : fullPhoto(album.cover, assetPrefix);
+      document.querySelector('.envelope-photo').src = uploaded ? full : `${assetPrefix}assets/thumbs/${album.cover}.webp`;
+      cover.querySelector('source').srcset = full;
+      cover.querySelector('img').src = full;
       cover.querySelector('img').alt = 'Thanh Thúy và Đức Dũng trong ảnh cưới';
     }
-    const currentPhoto = lightbox.open && photos[photoIndex].full;
+    const currentPhoto = lightbox.open && (photos[photoIndex].href || photos[photoIndex].full);
     const originalPhotos = new Map(photos.map((photo) => [photo.full, photo]));
-    photos = album.photos.map((id) => {
+    photos = await Promise.all(album.photos.map(async (id) => {
+      if (isUploadedPhoto(id)) {
+        let full;
+        return { href: `#${id}`, thumb: await store.readUploadedPhoto(id, true), alt: 'Ảnh cưới Thanh Thúy và Đức Dũng',
+          loadFull: () => full || (full = store.readUploadedPhoto(id).catch((error) => { full = undefined; throw error; })) };
+      }
       const full = fullPhoto(id, assetPrefix);
       return originalPhotos.get(full) || { full, thumb: `${assetPrefix}assets/thumbs/${id}.webp`, alt: 'Ảnh cưới Thanh Thúy và Đức Dũng' };
-    });
+    }));
     grid.replaceChildren(...albumEntries(albumExpanded ? photos : photos.slice(0, initialPhotos.length)));
     if (currentPhoto) {
-      const index = photos.findIndex((photo) => photo.full === currentPhoto);
+      const index = photos.findIndex((photo) => (photo.href || photo.full) === currentPhoto);
       if (index === -1) lightbox.close();
       else showPhoto(index);
     }

@@ -77,6 +77,12 @@ input, select {
 .admin-sections [aria-current] { background: var(--wine); color: #fff; }
 .photo-picker-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: 1rem; }
 .photo-picker-bar h2 { flex-basis: 100%; margin: 0; }
+.photo-upload-controls { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; margin: .25rem 0 .4rem; }
+.photo-upload-controls label { flex-basis: 100%; margin: 0; font-weight: 650; }
+.photo-upload-controls input { flex: 1 1 12rem; width: auto; max-width: 100%; margin: 0; }
+.photo-upload-controls .btn { min-height: 46px; }
+#photo-upload-status { flex-basis: 100%; color: var(--muted); }
+#photo-upload-status:empty { display: none; }
 .photo-picker-bar p { margin: 0; }
 .photo-picker-bar #photo-selection-count { margin-right: auto; }
 .photo-picker-bar .btn.solid { width: auto; }
