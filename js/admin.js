@@ -243,7 +243,9 @@
     visibleWishes.forEach((w) => {
       const li = el('li', 'wish' + (w.approved ? '' : ' pending'));        // dimmed when hidden from the card
       const top = el('div', 'wish__top');
-      top.append(el('span', 'wish__name', w.name), el('span', 'wish__side-tag' + (w.side === 'Nhà trai' ? ' is-groom' : ''), w.side || 'Chưa phân bên'),
+      const sideTag = el('span', 'wish__side-tag', w.side || 'Chưa phân bên');
+      sideTag.dataset.side = w.side || '';
+      top.append(el('span', 'wish__name', w.name), sideTag,
         el('span', 'wish__time', fmt(w.created_at)),
         el('span', 'wish__state ' + (w.approved ? 'yes' : 'no'), w.approved ? 'Đang hiện trên thiệp' : 'Đã ẩn'));
       const actions = el('div', 'wish__actions');
