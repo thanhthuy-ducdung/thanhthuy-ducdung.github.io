@@ -63,6 +63,12 @@ input, select {
 .btn.solid:hover { background: var(--wine-deep); border-color: var(--wine-deep); }
 .btn.small { min-height: 34px; padding: .2rem .8rem; font-size: .92rem; }
 .btn.danger { border-color: var(--no); color: var(--no); }
+.delete-dialog { width: min(100% - 2rem, 27rem); max-height: calc(100% - 2rem); padding: clamp(1.2rem, 5vw, 1.75rem); border: 1px solid var(--line); border-radius: 20px; background: var(--paper); color: var(--ink); box-shadow: 0 20px 70px #461a2838; }
+.delete-dialog::backdrop { background: #2c142665; }
+.delete-dialog h2 { margin: 0 0 .55rem; font-size: clamp(1.4rem, 5vw, 1.75rem); }
+.delete-dialog p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.delete-dialog__actions { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .65rem; margin-top: 1.45rem; }
+.delete-dialog__actions .btn { width: 100%; min-height: 46px; padding-inline: .5rem; text-align: center; }
 .bar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
 .bar .btn { width: 8rem; min-height: 46px; font-weight: 650; }
 .sync-status { margin: -.35rem 0 .8rem; color: var(--muted); font-size: .8rem; }

@@ -263,8 +263,21 @@
   }
 
   // ----- actions ---------------------------------------------------------
+  function confirmDeletion(title, name) {
+    const dialog = $('#delete-dialog');
+    if (dialog.open) return Promise.resolve(false);
+    $('#delete-title').textContent = `${title}?`;
+    $('#delete-description').textContent = `${title} của “${name}” sẽ xóa mục này vĩnh viễn.`;
+    $('#delete-confirm').textContent = title;
+    dialog.returnValue = '';
+    return new Promise((resolve) => {
+      dialog.addEventListener('close', () => resolve(dialog.returnValue === 'delete'), { once: true });
+      dialog.showModal();
+    });
+  }
+
   async function removeRsvp(r) {
-    if (!window.confirm(`Xóa lượt trả lời của "${r.name}"?`)) return;
+    if (!(await confirmDeletion('Xóa xác nhận', r.name))) return;
     try { await api(`/rest/v1/rsvps?id=eq.${encodeURIComponent(r.id)}`, { method: 'DELETE' }); await loadAll(); } catch (e) { /* shown by api() */ }
   }
 
@@ -276,7 +289,7 @@
   }
 
   async function removeWish(w) {
-    if (!window.confirm(`Xóa lời chúc của "${w.name}"?`)) return;
+    if (!(await confirmDeletion('Xóa lời chúc', w.name))) return;
     try {
       const response = await api(`/rest/v1/wishes?id=eq.${encodeURIComponent(w.id)}&select=id`, {
         method: 'DELETE', headers: { Prefer: 'return=representation' },
@@ -338,6 +351,8 @@
         say(err.message || 'Không đăng nhập được.', false);
       }
     });
+    $('#delete-cancel').addEventListener('click', () => $('#delete-dialog').close('cancel'));
+    $('#delete-confirm').addEventListener('click', () => $('#delete-dialog').close('delete'));
     $('#logout').addEventListener('click', () => logout('Đã đăng xuất.'));
     $('#refresh').addEventListener('click', loadAll);
     $('#q').addEventListener('input', renderRsvps);
