@@ -151,6 +151,7 @@ button{cursor:pointer}
 .response-card h3,.wish-wall h3{font:400 clamp(1.65rem,3vw,2.2rem)/1.28 var(--serif);color:var(--wine-deep)}
 #wish-form{border-radius:16px;border-color:#d7adaf;background:radial-gradient(ellipse at 100% 0,#f5e1e1,transparent 9rem),var(--paper)}
 .wish-heading{position:relative;display:flex;align-items:center;min-height:3.35rem;padding-inline-end:4.5rem}
+.wish-heading small{display:block;margin-top:.15rem;color:var(--wine);font:.75rem/1.5 var(--sans)}
 .wish-decoration{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);width:4.1rem;height:3.3rem;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;line-height:1;pointer-events:none}
 .wish-decoration span{position:absolute;display:grid;place-items:center}
 .wish-sticker-mail{inset:auto .55rem 0 auto;width:2.65rem;height:2.65rem;border-radius:50%;background:#f3d9df;border:1px solid #f8e9ea;box-shadow:0 2px 5px #85506422;font-size:1.55rem;transform:rotate(-12deg)}

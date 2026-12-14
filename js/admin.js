@@ -211,14 +211,16 @@
 
   function renderWishes() {
     const list = $('#wishAdmin');
+    const visibleWishes = sideFilter ? wishes.filter((w) => w.side === sideFilter) : wishes;
     list.textContent = '';
     const badge = $('#pending');
-    badge.hidden = wishes.length === 0;
-    badge.textContent = String(wishes.length);
-    wishes.forEach((w) => {
+    badge.hidden = visibleWishes.length === 0;
+    badge.textContent = String(visibleWishes.length);
+    visibleWishes.forEach((w) => {
       const li = el('li', 'wish' + (w.approved ? '' : ' pending'));        // dimmed when hidden from the card
       const top = el('div', 'wish__top');
-      top.append(el('span', 'wish__name', w.name), el('span', 'wish__time', fmt(w.created_at)),
+      top.append(el('span', 'wish__name', w.name), el('span', 'wish__time', w.side || 'Chưa phân bên'),
+        el('span', 'wish__time', fmt(w.created_at)),
         el('span', 'wish__state ' + (w.approved ? 'yes' : 'no'), w.approved ? 'Đang hiện trên thiệp' : 'Đã ẩn'));
       const actions = el('div', 'wish__actions');
       const toggle = el('button', 'btn small', w.approved ? 'Ẩn' : 'Hiện lại');
@@ -231,7 +233,7 @@
       li.append(top, el('p', 'wish__text', w.message), actions);
       list.append(li);
     });
-    $('#wishEmpty').hidden = wishes.length > 0;
+    $('#wishEmpty').hidden = visibleWishes.length > 0;
   }
 
   // ----- actions ---------------------------------------------------------
@@ -317,6 +319,7 @@
       renderAttendSeg();
       renderStats();
       renderRsvps();
+      renderWishes();
     }));
     document.querySelectorAll('#attendSeg .seg__btn').forEach((btn) => btn.addEventListener('click', () => {
       attendFilter = btn.dataset.attend;

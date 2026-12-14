@@ -18,6 +18,7 @@
   const audio = byId('wedding-music');
   const hashSide = { '#nha-gai': 'bride', '#nha-trai': 'groom' }[location.hash];
   const initialSide = sides[requestedTab] || hashSide || config.defaultSide || 'bride';
+  const wishSide = labels[initialSide] || labels.bride;
   const playlist = initialSide === 'groom' ? config.groomMusic ?? config.music : config.music;
   const tracks = [].concat(playlist || []).filter(Boolean).map((path) => new URL(path, new URL(assetPrefix || './', location.href)).href);
   let trackIndex = 0;
@@ -210,14 +211,20 @@
   };
 
   function handleForm(form, table, buildRow, confirmation) {
-    const storageKey = `wedding-draft-${table}`;
+    const storageKey = `wedding-draft-${table}${table === 'wishes' ? '-' + initialSide : ''}`;
     const status = form.querySelector('.form-status');
     const button = form.querySelector('[type="submit"]');
     const download = form.querySelector('.form-backup');
     let draft;
 
     try {
-      const saved = JSON.parse(localStorage.getItem(storageKey));
+      const stored = localStorage.getItem(storageKey);
+      const legacy = table === 'wishes' && !stored ? localStorage.getItem('wedding-draft-wishes') : null;
+      const saved = JSON.parse(stored || legacy);
+      if (legacy && saved?.kind === table) {
+        localStorage.setItem(storageKey, legacy);
+        localStorage.removeItem('wedding-draft-wishes');
+      }
       if (saved?.fields && saved?.row && saved.kind === table) {
         draft = saved;
         for (const [name, value] of Object.entries(draft.fields)) {
@@ -312,9 +319,11 @@
     guests: values.get('attending') === 'Có' ? Number(values.get('guests')) : 0, note: null,
   }), 'Hai chúng mình đã nhận được xác nhận. Cảm ơn bạn!');
   handleForm(wish, 'wishes', (values) => ({
-    name: values.get('name').trim(), message: values.get('message').trim(), approved: true,
+    name: values.get('name').trim(), message: values.get('message').trim(), approved: true, side: wishSide,
   }), 'Cảm ơn bạn! Lời chúc của bạn đã hiện trên thiệp.');
 
+  byId('wish-side-label').textContent = wishSide;
+  byId('wish-wall-side-label').textContent = wishSide;
   const wishMessage = wish.elements.message;
   wish.querySelector('.wish-emoji-picker').addEventListener('click', (event) => {
     const button = event.target.closest('button');
@@ -346,7 +355,7 @@
     if (!databaseUrl || !databaseKey) return;
     const request = ++wishRequest;
     try {
-      const response = await fetch(`${databaseUrl}/rest/v1/wishes?select=name,message&approved=eq.true&order=created_at.desc&limit=12`, { headers: headers() });
+      const response = await fetch(`${databaseUrl}/rest/v1/wishes?select=name,message&side=eq.${encodeURIComponent(wishSide)}&approved=eq.true&order=created_at.desc&limit=12`, { headers: headers() });
       if (!response.ok) return;
       const wishes = await response.json();
       if (request !== wishRequest || !Array.isArray(wishes) || !wishes.length) return;
