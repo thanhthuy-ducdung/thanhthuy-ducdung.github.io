@@ -16,7 +16,10 @@
   const opening = byId('opening');
   const openEnvelope = byId('open-envelope');
   const audio = byId('wedding-music');
-  const tracks = [].concat(config.music || []).filter(Boolean).map((path) => new URL(path, new URL(assetPrefix || './', location.href)).href);
+  const hashSide = { '#nha-gai': 'bride', '#nha-trai': 'groom' }[location.hash];
+  const initialSide = sides[requestedTab] || hashSide || config.defaultSide || 'bride';
+  const playlist = initialSide === 'groom' ? config.groomMusic ?? config.music : config.music;
+  const tracks = [].concat(playlist || []).filter(Boolean).map((path) => new URL(path, new URL(assetPrefix || './', location.href)).href);
   let trackIndex = 0;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -74,8 +77,6 @@
     }
   }
 
-  const hashSide = { '#nha-gai': 'bride', '#nha-trai': 'groom' }[location.hash];
-  const initialSide = sides[requestedTab] || hashSide || config.defaultSide || 'bride';
   showSide(initialSide);
   document.querySelector('.side-switch').hidden = false;
   tabs.forEach((tab, index) => {
