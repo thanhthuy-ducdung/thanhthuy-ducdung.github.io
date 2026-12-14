@@ -3,7 +3,6 @@
 (function () {
   'use strict';
 
-  const refreshMinutes = 10;
   const $ = (sel, root = document) => root.querySelector(sel);
 
   let session;
@@ -11,8 +10,7 @@
   let auth;
   let rsvps = [];
   let wishes = [];
-  let timer = null;
-  let pendingLoad = null;
+  let stopSync = () => {};
   let activeTab = 'rsvp';
   let sideFilter = '';             // '' = both sides, otherwise 'Nhà trai' or 'Nhà gái'
   let attendFilter = '';           // '' = everyone, otherwise 'Có' (will come) or 'Không' (will not)
@@ -46,8 +44,7 @@
 
   function logout(message) {
     session = null;
-    clearInterval(timer);
-    pendingLoad = null;
+    stopSync();
     $('#refresh').disabled = false;
     $('#sync-status').textContent = '';
     rsvps = [];
@@ -58,35 +55,55 @@
   }
 
   // ----- data ------------------------------------------------------------
-  function loadAll() {
-    if (!session) return Promise.resolve();
-    if (pendingLoad) return pendingLoad;
-    const activeSession = session;
+  function startSync() {
+    if (!session) return;
+    stopSync();
+    const latest = new Map();
+    let active = true;
+    let firstUpdate = true;
     const refresh = $('#refresh');
     const status = $('#sync-status');
     refresh.disabled = true;
     status.textContent = 'Đang cập nhật…';
-    pendingLoad = Promise.all([
-      store.listResponses('rsvps'),
-      store.listResponses('wishes'),
-    ]).then(([nextRsvps, nextWishes]) => {
-      if (session !== activeSession) return;
+    const timeout = setTimeout(() => {
+      refresh.disabled = false;
+      status.textContent = 'Đang chờ kết nối. Bạn có thể bấm “Làm mới” để thử lại.';
+    }, 10_000);
+
+    function update(table, rows) {
+      if (!active) return;
+      latest.set(table, rows);
+      if (latest.size !== 2) return;
+      clearTimeout(timeout);
+      refresh.disabled = false;
+      const nextRsvps = latest.get('rsvps');
+      const nextWishes = latest.get('wishes');
       const changed = JSON.stringify(rsvps) !== JSON.stringify(nextRsvps)
         || JSON.stringify(wishes) !== JSON.stringify(nextWishes);
       rsvps = nextRsvps;
       wishes = nextWishes;
-      if (changed || !$('#who').textContent) renderAll();
+      if (changed) renderAll();
+      if (!changed && !firstUpdate) return;
+      firstUpdate = false;
       const updated = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      status.textContent = `Đã cập nhật lúc ${updated} · Tự làm mới mỗi ${refreshMinutes} phút`;
-    }).catch(() => {
-      if (session === activeSession) status.textContent = 'Chưa cập nhật được. Bấm “Làm mới” để thử lại.';
-    }).finally(() => {
-      if (session === activeSession) {
-        pendingLoad = null;
-        refresh.disabled = false;
-      }
-    });
-    return pendingLoad;
+      status.textContent = `Đã cập nhật lúc ${updated} · Tự cập nhật khi có dữ liệu mới`;
+    }
+
+    function showSyncError() {
+      if (!active) return;
+      stopSync();
+      refresh.disabled = false;
+      status.textContent = 'Chưa cập nhật được. Bấm “Làm mới” để thử lại.';
+    }
+
+    const subscriptions = ['rsvps', 'wishes'].map((table) =>
+      store.watchResponses(table, (rows) => update(table, rows), showSyncError));
+    stopSync = () => {
+      active = false;
+      clearTimeout(timeout);
+      subscriptions.forEach((unsubscribe) => unsubscribe());
+      stopSync = () => {};
+    };
   }
 
   // ----- render ----------------------------------------------------------
@@ -254,8 +271,6 @@
   async function changeResponse(change, message) {
     try {
       await change();
-      if (pendingLoad) await pendingLoad;
-      await loadAll();
       say(message, true);
     } catch {
       say('Chưa cập nhật được. Bạn thử lại nhé.', false);
@@ -287,14 +302,12 @@
   function enterPanel() {
     show('panel');
     renderAll();
-    loadAll();
-    clearInterval(timer);
-    timer = setInterval(() => { if (!document.hidden) loadAll(); }, refreshMinutes * 60_000);
+    startSync();
   }
 
   async function init() {
     try {
-      store = await import('./wedding-firebase.mjs');
+      store = await import('./wedding-firebase.mjs?v=live-updates');
       auth = await store.adminAuth();
     } catch {
       show('setup');
@@ -314,7 +327,7 @@
     $('#delete-cancel').addEventListener('click', () => $('#delete-dialog').close('cancel'));
     $('#delete-confirm').addEventListener('click', () => $('#delete-dialog').close('delete'));
     $('#logout').addEventListener('click', () => auth.signOut().then(() => say('Đã đăng xuất.', true)).catch(() => say('Chưa đăng xuất được.', false)));
-    $('#refresh').addEventListener('click', loadAll);
+    $('#refresh').addEventListener('click', startSync);
     $('#q').addEventListener('input', renderRsvps);
     document.querySelectorAll('#sideSeg .seg__btn').forEach((btn) => btn.addEventListener('click', () => {
       sideFilter = btn.dataset.side;

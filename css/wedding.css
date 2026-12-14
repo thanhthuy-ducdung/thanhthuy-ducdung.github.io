@@ -188,6 +188,7 @@ button{cursor:pointer}
 .wish-wall-status{color:var(--muted);margin-top:.55rem}.wish-wall ul{list-style:none;padding:0;display:grid;gap:.65rem}.wish-wall li{background:var(--paper);border:1px solid var(--line);padding:.9rem 1rem;overflow-wrap:anywhere}.wish-wall li p{white-space:pre-wrap}
 .wish-wall li{display:grid;grid-template-columns:1fr auto;column-gap:.7rem;border-radius:12px}
 .wish-wall li p{grid-column:1/-1}
+.wish-wall li p.wish-collapsed{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.65;max-height:3.3em;overflow:hidden}
 .wish-expand{grid-column:1/-1;justify-self:start;min-height:44px;padding:0;border:0;background:none;color:var(--wine);font-weight:650;text-decoration:underline;text-underline-offset:.22em}
 .wish-icon{grid-column:2;grid-row:1;display:grid;place-items:center;width:1.9rem;height:1.9rem;border-radius:50%;background:#f3d9df;font:400 1.05rem/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .footer{text-align:center;padding:3rem 1rem;color:var(--muted);font-size:.9rem}.footer-names{font:400 clamp(1.8rem,6vw,3rem)/1.2 var(--serif);color:var(--wine-deep);margin-bottom:.6rem}.footer a{color:var(--wine);font-weight:650}

@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {
-  collection, deleteDoc, doc, getDocsFromServer, getFirestore, limit, onSnapshot,
+  collection, deleteDoc, doc, getFirestore, limit, onSnapshot,
   orderBy, query, serverTimestamp, setDoc, updateDoc, where,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
@@ -34,8 +34,11 @@ export function watchWishes(side, next, error) {
     next(records(snapshot), snapshot.metadata.fromCache), error);
 }
 
-export async function listResponses(table) {
-  return records(await getDocsFromServer(query(collection(db, table), orderBy('created_at', 'desc'))));
+export function watchResponses(table, next, error) {
+  const responses = query(collection(db, table), orderBy('created_at', 'desc'));
+  return onSnapshot(responses, { includeMetadataChanges: true }, (snapshot) => {
+    if (!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) next(records(snapshot));
+  }, error);
 }
 
 export function deleteResponse(table, id) {

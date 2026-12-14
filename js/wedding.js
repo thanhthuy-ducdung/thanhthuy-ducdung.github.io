@@ -199,7 +199,7 @@
     entries[0]?.focus({ preventScroll: true });
   });
 
-  const dataStore = import(new URL(`${assetPrefix}js/wedding-firebase.mjs`, document.baseURI).href);
+  const dataStore = import(new URL(`${assetPrefix}js/wedding-firebase.mjs?v=live-updates`, document.baseURI).href);
   dataStore.catch(() => {});
 
   function handleForm(form, table, buildRow, confirmation) {
@@ -288,6 +288,7 @@
           if (![...list.children].some((item) => item.dataset.wishId === responseId)) {
             list.prepend(wishItem({ ...row, id: responseId }));
             if (list.children.length > 12) list.lastElementChild.remove();
+            updateWishToggles();
           }
           byId('wish-wall-status').hidden = true;
           wall.scrollIntoView({ block: 'start', behavior: reducedMotion.matches ? 'instant' : 'smooth' });
@@ -352,24 +353,21 @@
     const author = document.createElement('strong');
     const text = document.createElement('p');
     author.textContent = name;
+    text.textContent = message;
+    text.id = `wish-message-${id}`;
     const icon = document.createElement('span');
     icon.className = 'wish-icon';
     icon.setAttribute('aria-hidden', 'true');
     icon.textContent = '\u{1F495}';
     item.append(author, icon, text);
-    const characters = Array.from(message);
-    const preview = characters.slice(0, 280).join('').trimEnd();
-    if (characters.length <= 280) {
-      text.textContent = message;
-      return item;
-    }
-
     const toggle = document.createElement('button');
     toggle.className = 'wish-expand';
     toggle.type = 'button';
+    toggle.hidden = true;
+    toggle.setAttribute('aria-controls', text.id);
     let expanded = expandedWishIds.has(id);
     function renderPreview() {
-      text.textContent = expanded ? message : `${preview}…`;
+      text.classList.toggle('wish-collapsed', !expanded);
       toggle.textContent = expanded ? 'Thu gọn' : 'Xem thêm';
       toggle.setAttribute('aria-expanded', String(expanded));
     }
@@ -410,6 +408,15 @@
   const wishWallStatus = byId('wish-wall-status');
   const wishList = byId('wish-list');
 
+  function updateWishToggles() {
+    for (const text of wishList.querySelectorAll('.wish-collapsed')) {
+      text.nextElementSibling.hidden = text.scrollHeight <= text.clientHeight + 1;
+    }
+    for (const toggle of wishList.querySelectorAll('[aria-expanded="true"]')) toggle.hidden = false;
+  }
+
+  new ResizeObserver(updateWishToggles).observe(wishList);
+
   function showWishConnectionError() {
     if (!wishList.children.length) {
       wishWallStatus.hidden = false;
@@ -427,6 +434,7 @@
       const snapshot = JSON.stringify(wishes);
       if (snapshot !== wishSnapshot) {
         wishList.replaceChildren(...wishes.map(wishItem));
+        updateWishToggles();
         wishSnapshot = snapshot;
       }
       wishWallStatus.hidden = wishes.length > 0;
