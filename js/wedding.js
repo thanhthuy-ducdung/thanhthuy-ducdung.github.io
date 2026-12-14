@@ -35,11 +35,6 @@
     openEnvelope.disabled = true;
     const reveal = () => {
       opening.close();
-      if (requestedTab !== -1) {
-        byId('lich-cuoi').scrollIntoView({ block: 'start', behavior: 'instant' });
-        tabs[requestedTab].focus({ preventScroll: true });
-        return;
-      }
       window.scrollTo({ top: 0, behavior: 'instant' });
       byId('couple-title').focus({ preventScroll: true });
     };
