@@ -285,14 +285,11 @@
         if (form === rsvp) syncGuests();
         status.textContent = confirmation;
         if (form === wish) {
-          const list = byId('wish-list');
           const wall = byId('wish-wall');
-          if (![...list.children].some((item) => item.dataset.wishId === responseId)) {
-            list.prepend(wishItem({ ...row, id: responseId }));
-            if (list.children.length > 12) list.lastElementChild.remove();
-            updateWishToggles();
+          if (![...wishList.children].some((item) => item.dataset.wishId === responseId)) {
+            wishList.prepend(wishItem({ ...row, id: responseId }));
           }
-          byId('wish-wall-status').hidden = true;
+          filterWishes();
           wall.scrollIntoView({ block: 'start', behavior: reducedMotion.matches ? 'instant' : 'smooth' });
         }
       } catch {
@@ -353,6 +350,7 @@
   function wishItem({ id, name, message, side }) {
     const item = document.createElement('li');
     if (id != null) item.dataset.wishId = id;
+    item.dataset.side = side;
     const author = document.createElement('strong');
     const text = document.createElement('p');
     author.textContent = name;
@@ -420,9 +418,31 @@
   notice.addEventListener('click', dismissWishNotice);
   const wishWallStatus = byId('wish-wall-status');
   const wishList = byId('wish-list');
+  const wishFilter = byId('wish-filter');
+  const wishesBySide = new Map();
+  const watchedSides = sharedInvitation ? Object.values(labels) : [wishSide];
+  let wishConnectionFailed = false;
+  wishFilter.hidden = !sharedInvitation;
+  wishFilter.addEventListener('change', filterWishes);
+
+  function filterWishes() {
+    const side = sharedInvitation ? wishFilter.querySelector(':checked').value : '';
+    let visible = false;
+    for (const item of wishList.children) {
+      item.hidden = Boolean(side && side !== item.dataset.side);
+      if (!item.hidden) visible = true;
+    }
+    wishWallStatus.hidden = visible;
+    if (!visible) {
+      if (wishConnectionFailed) wishWallStatus.textContent = 'Chưa tải được lời chúc. Bạn thử tải lại trang nhé.';
+      else if (wishesBySide.size < watchedSides.length) wishWallStatus.textContent = 'Đang tải lời chúc…';
+      else wishWallStatus.textContent = side ? `Chưa có lời chúc nào từ ${side.toLowerCase()}.` : 'Chưa có lời chúc nào.';
+    }
+    updateWishToggles();
+  }
 
   function updateWishToggles() {
-    for (const text of wishList.querySelectorAll('.wish-collapsed')) {
+    for (const text of wishList.querySelectorAll('li:not([hidden]) .wish-collapsed')) {
       text.nextElementSibling.hidden = text.scrollHeight <= text.clientHeight + 1;
     }
     for (const toggle of wishList.querySelectorAll('[aria-expanded="true"]')) toggle.hidden = false;
@@ -431,15 +451,17 @@
   new ResizeObserver(updateWishToggles).observe(wishList);
 
   function showWishConnectionError() {
-    if (!wishList.children.length) {
-      wishWallStatus.hidden = false;
-      wishWallStatus.textContent = 'Chưa tải được lời chúc. Bạn thử tải lại trang nhé.';
-    }
+    wishConnectionFailed = true;
+    filterWishes();
   }
 
   dataStore.then((store) => {
-    store.watchWishes(sharedInvitation ? Object.values(labels) : wishSide, (wishes, fromCache) => {
+    for (const side of watchedSides) store.watchWishes(side, (rows, fromCache) => {
       if (fromCache) return;
+      wishesBySide.set(side, rows);
+      if (wishesBySide.size !== watchedSides.length && !wishConnectionFailed) return;
+      const wishes = [...wishesBySide.values()].flat().sort((a, b) =>
+        (b.created_at || '').localeCompare(a.created_at || '') || b.id.localeCompare(a.id));
       const newWish = previousWishes && wishes.find((item) =>
         !ownWishIds.has(item.id) && !previousWishes.ids.has(item.id)
         && (item.created_at || '') >= previousWishes.newest);
@@ -448,11 +470,9 @@
       const snapshot = JSON.stringify(wishes);
       if (snapshot !== wishSnapshot) {
         wishList.replaceChildren(...wishes.map(wishItem));
-        updateWishToggles();
         wishSnapshot = snapshot;
       }
-      wishWallStatus.hidden = wishes.length > 0;
-      if (!wishes.length) wishWallStatus.textContent = 'Chưa có lời chúc nào.';
+      filterWishes();
     }, showWishConnectionError);
   }).catch(showWishConnectionError);
 })();

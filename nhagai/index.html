@@ -16,9 +16,9 @@
   <meta property="og:description" content="Chủ nhật, 27 tháng 12 năm 2026 · Hưng Yên">
   <title>Lễ Vu Quy · Thanh Thúy & Đức Dũng · Thiệp cưới</title>
   <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon.png">
-  <link rel="stylesheet" href="../css/wedding.css?v=wish-side-radio">
+  <link rel="stylesheet" href="../css/wedding.css?v=wish-side-filter">
   <script defer src="../config.js?v=side-music"></script>
-  <script defer src="../js/wedding.js?v=wish-side-radio"></script>
+  <script defer src="../js/wedding.js?v=wish-side-filter"></script>
 </head>
 <body>
   <div class="falling-hearts" aria-hidden="true">
@@ -189,7 +189,19 @@
             <button class="button button-outline form-backup" type="button" hidden>Tải bản sao</button>
           </form>
         </div>
-        <div class="wish-wall" id="wish-wall"><h3 class="wish-heading"><span>Lời chúc từ bạn bè <small id="wish-wall-side-label"></small></span> <span class="wish-decoration" aria-hidden="true"><span class="wish-sticker-mail">&#128140;</span><span class="wish-sticker-heart">&#128149;</span><span class="wish-sticker-star">&#10024;</span></span></h3><p class="wish-wall-status" id="wish-wall-status" role="status">Đang tải lời chúc…</p><ul id="wish-list"></ul></div>
+        <div class="wish-wall" id="wish-wall">
+          <h3 class="wish-heading"><span>Lời chúc từ bạn bè <small id="wish-wall-side-label"></small></span> <span class="wish-decoration" aria-hidden="true"><span class="wish-sticker-mail">&#128140;</span><span class="wish-sticker-heart">&#128149;</span><span class="wish-sticker-star">&#10024;</span></span></h3>
+          <fieldset class="wish-filter" id="wish-filter" hidden>
+            <legend class="sr-only">Lọc lời chúc theo bên</legend>
+            <div class="wish-filter-options">
+              <label><input type="radio" name="wish-filter" value="" checked> Tất cả</label>
+              <label><input type="radio" name="wish-filter" value="Nhà trai"> Nhà trai</label>
+              <label><input type="radio" name="wish-filter" value="Nhà gái"> Nhà gái</label>
+            </div>
+          </fieldset>
+          <p class="wish-wall-status" id="wish-wall-status" role="status">Đang tải lời chúc…</p>
+          <ul id="wish-list"></ul>
+        </div>
       </div>
     </section>
   </main>
