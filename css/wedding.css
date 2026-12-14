@@ -162,13 +162,17 @@ button{cursor:pointer}
 .response-card label{display:grid;gap:.45rem;font-size:.91rem;font-weight:600}
 .response-card input,.response-card textarea,.response-card select{display:block;width:100%;min-width:0;min-height:48px;background:#fffcf8;border:1px solid #ad9389;border-radius:8px;padding:.6rem .85rem;font-size:1rem;font-weight:400;line-height:1.4}
 .response-side{min-inline-size:0;margin:0;padding:0;border:0}
-.response-side legend{padding:0;margin-bottom:.45rem;font-size:.91rem;font-weight:600}
-.response-side-options,.wish-filter-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.2rem;padding:.2rem;border:1px solid #dec9be;border-radius:999px;background:#f3e7df}
-.response-side .response-side-options label,.wish-filter-options label{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;padding:.35rem .4rem;border-radius:999px;color:var(--wine-deep);font-size:.9rem;font-weight:650;line-height:1.2;text-align:center;cursor:pointer}
-.response-side-options label:hover,.wish-filter-options label:hover{background:#fffbf580}
-.response-side-options label:has(input:checked),.wish-filter-options label:has(input:checked){background:var(--wine);color:var(--paper);box-shadow:0 1px 3px #461a2829}
-.response-side-options label:has(input:focus-visible),.wish-filter-options label:has(input:focus-visible){outline:2px solid var(--wine);outline-offset:2px}
-.response-card .response-side input,.wish-filter-options input{position:absolute;inset:0;display:block;width:100%;height:100%;min-height:0;margin:0;padding:0;opacity:0;cursor:pointer}
+.response-side legend{padding:0;font-size:.91rem;font-weight:600}
+.response-side-options,.wish-filter-options{display:flex;flex-wrap:wrap;column-gap:clamp(.85rem,4vw,1.65rem)}
+.response-side .response-side-options label,.wish-filter-options label{position:relative;display:flex;align-items:center;gap:.5rem;min-height:44px;color:var(--muted);font-size:.91rem;font-weight:600;line-height:1.25;white-space:nowrap;cursor:pointer}
+.response-side-options label:has(input:checked),.wish-filter-options label:has(input:checked){color:var(--wine-deep)}
+.response-side-options label:has(input:focus-visible),.wish-filter-options label:has(input:focus-visible){outline:2px solid var(--wine);outline-offset:3px;border-radius:4px}
+.response-card .response-side input,.wish-filter-options input{appearance:none;display:grid;place-items:center;flex:none;width:1.05em;height:1.05em;min-height:0;margin:0;padding:0;border:1px solid #b9959c;border-radius:50%;background:transparent;font:inherit;cursor:pointer}
+.response-side-options input::before,.wish-filter-options input::before{content:'';width:.45em;height:.45em;border-radius:50%;background:var(--wine);visibility:hidden}
+.response-side-options input:checked,.wish-filter-options input:checked{border-color:var(--wine)}
+.response-side-options input:checked::before,.wish-filter-options input:checked::before{visibility:visible}
+.response-side-options input:focus-visible,.wish-filter-options input:focus-visible{outline:none}
+@media(forced-colors:active){.response-card .response-side input,.wish-filter-options input{appearance:auto;display:block}.response-side-options input::before,.wish-filter-options input::before{display:none}}
 .response-card textarea{resize:vertical}
 .wish-message textarea{min-height:9.5rem}
 .wish-limit{margin-top:-.35rem;color:var(--muted);font-size:.8rem}
@@ -193,8 +197,7 @@ button{cursor:pointer}
 .form-status:empty{display:none}.form-status{font-size:.93rem;color:var(--wine-deep)}
 .trap{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
 .wish-wall{margin-top:2rem;padding:clamp(1rem,4vw,2rem);background:var(--paper);border:1px solid var(--line);border-radius:16px}
-.wish-filter{min-inline-size:0;margin:.55rem 0 1rem;padding:0;border:0}
-.wish-filter-options{grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,22rem)}
+.wish-filter{min-inline-size:0;margin:.15rem 0 .65rem;padding:0 0 .25rem;border:0;border-bottom:1px solid var(--line)}
 .wish-wall-status{color:var(--muted);margin-top:.55rem}.wish-wall ul{list-style:none;padding:0;display:grid;gap:.65rem}.wish-wall li{background:var(--paper);border:1px solid var(--line);padding:.9rem 1rem;overflow-wrap:anywhere}.wish-wall li p{white-space:pre-wrap}
 .wish-wall li{display:grid;grid-template-columns:1fr auto;column-gap:.7rem;border-radius:12px}
 .wish-byline{display:flex;min-width:0;align-items:center;flex-wrap:wrap;gap:.25rem .5rem}
