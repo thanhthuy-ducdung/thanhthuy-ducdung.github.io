@@ -39,10 +39,7 @@
 
   if (!location.hash && typeof opening.showModal === 'function') {
     opening.showModal();
-    openEnvelope.addEventListener('click', () => {
-      if (tracks.length && audio.paused) audio.play().catch(() => {});
-      enterInvitation();
-    });
+    openEnvelope.addEventListener('click', enterInvitation);
     opening.addEventListener('cancel', (event) => {
       event.preventDefault();
       enterInvitation();
@@ -113,6 +110,13 @@
     try { await audio.play(); } catch { sound.querySelector('span').textContent = 'Thử lại'; }
   });
   syncSound();
+  if (tracks.length) {
+    audio.play().catch(() => {});
+    document.addEventListener('click', (event) => {
+      if (!audio.paused || sound.contains(event.target)) return;
+      audio.play().catch(() => {});
+    }, { capture: true, once: true });
+  }
 
   const grid = byId('album-grid');
   const more = byId('album-more');
