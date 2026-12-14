@@ -200,6 +200,7 @@ button{cursor:pointer}
 @media(min-width:681px){
   .forms{align-items:stretch}
   .response-card{display:flex;flex-direction:column}
+  .response-card h3{display:flex;align-items:center;min-height:3.35rem}
   .response-card button[type=submit]{margin-top:auto}
   .response-card .wish-message{flex:1;grid-template-rows:auto minmax(0,1fr)}
   .response-card .wish-message textarea{height:100%;resize:none}
