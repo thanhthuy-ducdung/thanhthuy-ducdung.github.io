@@ -23,6 +23,7 @@ for (const [slug, title] of Object.entries(invitations)) {
       .replace('Thiệp cưới Thanh Thúy & Đức Dũng">', 'Thiệp cưới Đức Dũng &amp; Thanh Thúy">')
       .replace('Thanh Thúy<br><span>&amp;</span><br>Đức Dũng', 'Đức Dũng<br><span>&amp;</span><br>Thanh Thúy')
       .replace('Thanh Thúy <em>&amp;</em> Đức Dũng', 'Đức Dũng <em>&amp;</em> Thanh Thúy')
+      .replace('placeholder="Viết đôi lời cho Thanh Thúy và Đức Dũng..."', 'placeholder="Viết đôi lời cho Đức Dũng và Thanh Thúy..."')
       .replace(/Thanh Thúy <i>&amp;<\/i> Đức Dũng/g, 'Đức Dũng <i>&amp;</i> Thanh Thúy')
     : html;
   await mkdir(path, { recursive: true });
