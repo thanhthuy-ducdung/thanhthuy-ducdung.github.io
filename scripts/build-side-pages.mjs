@@ -10,6 +10,8 @@ for (const [slug, title] of Object.entries(invitations)) {
   const html = template
     .replace(/\b(href|src|srcset)="((?:assets|css|js|lich)\/|config\.js)/g, '$1="../$2')
     .replace('<title>', '<title>' + title + ' · ')
+    .replace('<span></span> Thiệp mời lễ cưới <span></span>',
+      '<span></span> Trân trọng kính mời <span></span></p>\n        <p class="hero-ceremony">' + title)
     .replace('<p class="opening-label">Thiệp mời cưới</p>',
       '<p class="opening-label invite-salutation">Trân trọng kính mời</p>\n      <p class="opening-ceremony">' + title + '</p>')
     .replace('property="og:title" content="', 'property="og:title" content="' + title + ' · ')

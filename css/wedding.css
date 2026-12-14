@@ -78,6 +78,8 @@ button{cursor:pointer}
 .eyebrow{font-size:.81rem;font-weight:600;letter-spacing:.145em;text-transform:uppercase;color:var(--wine)}
 .hero-letter .eyebrow{display:flex;align-items:center;gap:.7rem}
 .hero-letter .eyebrow span{display:inline-block;width:1.15rem;height:1px;background:currentColor;opacity:.55}
+.hero-ceremony{margin:.4rem 0 0;color:#742e48;font:italic 400 clamp(1.75rem,6cqi,2.65rem)/1.2 var(--serif)}
+.hero-ceremony + h1{margin-top:.3em}
 .hero h1{color:var(--wine-deep);font:400 2rem/1.13 var(--serif);font-size:min(6.4rem,17cqi);margin:.44em 0 .29em;white-space:nowrap}
 .hero h1:focus{outline:none}
 .hero h1 span{font-size:.47em;font-style:italic;vertical-align:.12em;color:var(--wine)}
