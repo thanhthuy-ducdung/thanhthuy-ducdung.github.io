@@ -3,6 +3,7 @@
   const byId = (id) => document.getElementById(id);
   const search = new URLSearchParams(location.search);
   const sides = ['bride', 'groom'];
+  const requestedTab = sides.indexOf(search.get('side'));
   const labels = { bride: 'Nhà gái', groom: 'Nhà trai' };
   const tabs = sides.map((side) => byId(`tab-${side}`));
   const rsvp = byId('rsvp-form');
@@ -30,6 +31,11 @@
     openEnvelope.disabled = true;
     const reveal = () => {
       opening.close();
+      if (requestedTab !== -1) {
+        byId('lich-cuoi').scrollIntoView({ block: 'start', behavior: 'instant' });
+        tabs[requestedTab].focus({ preventScroll: true });
+        return;
+      }
       window.scrollTo({ top: 0, behavior: 'instant' });
       byId('couple-title').focus({ preventScroll: true });
     };
@@ -65,7 +71,7 @@
   }
 
   const hashSide = { '#nha-gai': 'bride', '#nha-trai': 'groom' }[location.hash];
-  const initialSide = sides.includes(search.get('side')) ? search.get('side') : (hashSide || config.defaultSide || 'bride');
+  const initialSide = sides[requestedTab] || hashSide || config.defaultSide || 'bride';
   showSide(initialSide);
   document.querySelector('.side-switch').hidden = false;
   tabs.forEach((tab, index) => {
