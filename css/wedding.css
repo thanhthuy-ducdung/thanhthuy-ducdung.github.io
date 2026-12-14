@@ -163,6 +163,7 @@ button{cursor:pointer}
 .response-card input,.response-card textarea,.response-card select{display:block;width:100%;min-width:0;min-height:48px;background:#fffcf8;border:1px solid #ad9389;border-radius:8px;padding:.6rem .85rem;font-size:1rem;font-weight:400;line-height:1.4}
 .response-card textarea{resize:vertical}
 .wish-message textarea{min-height:9.5rem}
+.wish-limit{margin-top:-.35rem;color:var(--muted);font-size:.8rem}
 .wish-emoji-toolbar{container-type:inline-size;margin-top:-.35rem}
 .wish-emoji-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem}
 @container (min-width:25rem){.wish-emoji-picker{grid-template-columns:repeat(8,minmax(0,1fr))}}
@@ -187,6 +188,7 @@ button{cursor:pointer}
 .wish-wall-status{color:var(--muted);margin-top:.55rem}.wish-wall ul{list-style:none;padding:0;display:grid;gap:.65rem}.wish-wall li{background:var(--paper);border:1px solid var(--line);padding:.9rem 1rem;overflow-wrap:anywhere}.wish-wall li p{white-space:pre-wrap}
 .wish-wall li{display:grid;grid-template-columns:1fr auto;column-gap:.7rem;border-radius:12px}
 .wish-wall li p{grid-column:1/-1}
+.wish-expand{grid-column:1/-1;justify-self:start;min-height:44px;padding:0;border:0;background:none;color:var(--wine);font-weight:650;text-decoration:underline;text-underline-offset:.22em}
 .wish-icon{grid-column:2;grid-row:1;display:grid;place-items:center;width:1.9rem;height:1.9rem;border-radius:50%;background:#f3d9df;font:400 1.05rem/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .footer{text-align:center;padding:3rem 1rem;color:var(--muted);font-size:.9rem}.footer-names{font:400 clamp(1.8rem,6vw,3rem)/1.2 var(--serif);color:var(--wine-deep);margin-bottom:.6rem}.footer a{color:var(--wine);font-weight:650}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

@@ -283,9 +283,11 @@
           body: JSON.stringify(row),
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        let savedWishId;
         if (isWish) {
           const saved = await response.json().catch(() => []);
-          if (saved?.[0]?.id != null) ownWishIds.add(saved[0].id);
+          savedWishId = saved?.[0]?.id;
+          if (savedWishId != null) ownWishIds.add(savedWishId);
         }
         try {
           if (localStorage.getItem(storageKey) === JSON.stringify(draft)) localStorage.removeItem(storageKey);
@@ -293,6 +295,7 @@
         draft = undefined;
         download.hidden = true;
         form.reset();
+        if (isWish) updateWishLimit();
         if (form === rsvp) { rsvpSide.value = fields.side; syncGuests(); }
         status.textContent = confirmation;
         if (form === wish) {
@@ -301,7 +304,7 @@
           // An older read may finish after the insert.
           wishRequest += 1;
           wishSnapshot = null;
-          list.prepend(wishItem(row));
+          list.prepend(wishItem({ ...row, id: savedWishId }));
           if (list.children.length > 12) list.lastElementChild.remove();
           byId('wish-wall-status').hidden = true;
           wall.scrollIntoView({ block: 'start', behavior: reducedMotion.matches ? 'instant' : 'smooth' });
@@ -332,29 +335,70 @@
   }), 'Cảm ơn bạn! Lời chúc của bạn đã hiện trên thiệp.');
 
   byId('wish-wall-side-label').textContent = wishSide;
+  const maxWishWords = 5000;
+  const countWishWords = (message) => message.trim().match(/[^ \t\r\n\f\v]+/g)?.length ?? 0;
   const wishMessage = wish.elements.message;
+  const wishLimit = byId('wish-message-limit');
+  const wishCount = new Intl.NumberFormat('vi-VN');
+
+  function updateWishLimit() {
+    const count = countWishWords(wishMessage.value);
+    wishMessage.setCustomValidity(count > maxWishWords ? 'Lời chúc chỉ được tối đa 5.000 từ.' : '');
+    wishLimit.textContent = `${wishCount.format(count)} / 5.000 từ`;
+  }
+
+  wishMessage.addEventListener('input', updateWishLimit);
+  updateWishLimit();
   wish.querySelector('.wish-emoji-picker').addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button) return;
     const emoji = button.textContent.trim();
-    const { selectionStart, selectionEnd, value, maxLength } = wishMessage;
-    if (value.length - (selectionEnd - selectionStart) + emoji.length > maxLength) return;
+    const { selectionStart, selectionEnd, value } = wishMessage;
+    const nextValue = value.slice(0, selectionStart) + emoji + value.slice(selectionEnd);
+    if (countWishWords(nextValue) > maxWishWords) return;
     wishMessage.setRangeText(emoji, selectionStart, selectionEnd, 'end');
     wishMessage.focus({ preventScroll: true });
     wishMessage.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
-  function wishItem({ name, message }) {
+  const expandedWishIds = new Set();
+
+  function wishItem({ id, name, message }) {
     const item = document.createElement('li');
     const author = document.createElement('strong');
     const text = document.createElement('p');
     author.textContent = name;
-    text.textContent = message;
     const icon = document.createElement('span');
     icon.className = 'wish-icon';
     icon.setAttribute('aria-hidden', 'true');
     icon.textContent = '\u{1F495}';
     item.append(author, icon, text);
+    const characters = Array.from(message);
+    const preview = characters.slice(0, 280).join('').trimEnd();
+    if (characters.length <= 280) {
+      text.textContent = message;
+      return item;
+    }
+
+    const toggle = document.createElement('button');
+    toggle.className = 'wish-expand';
+    toggle.type = 'button';
+    let expanded = expandedWishIds.has(id);
+    function renderPreview() {
+      text.textContent = expanded ? message : `${preview}…`;
+      toggle.textContent = expanded ? 'Thu gọn' : 'Xem thêm';
+      toggle.setAttribute('aria-expanded', String(expanded));
+    }
+    toggle.addEventListener('click', () => {
+      expanded = !expanded;
+      if (id != null) {
+        if (expanded) expandedWishIds.add(id);
+        else expandedWishIds.delete(id);
+      }
+      renderPreview();
+    });
+    renderPreview();
+    item.append(toggle);
     return item;
   }
 
