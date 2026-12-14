@@ -275,7 +275,11 @@
     const text = document.createElement('p');
     author.textContent = name;
     text.textContent = message;
-    item.append(author, text);
+    const icon = document.createElement('span');
+    icon.className = 'wish-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = '\u2665';
+    item.append(author, icon, text);
     return item;
   }
 
