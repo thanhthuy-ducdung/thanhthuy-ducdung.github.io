@@ -157,6 +157,8 @@ button{cursor:pointer}
 .wish-sticker-mail{inset:auto .55rem 0 auto;width:2.65rem;height:2.65rem;border-radius:50%;background:#f3d9df;border:1px solid #f8e9ea;box-shadow:0 2px 5px #85506422;font-size:1.55rem;transform:rotate(-12deg)}
 .wish-sticker-heart{top:0;right:0;font-size:1.1rem;transform:rotate(12deg)}
 .wish-sticker-star{top:.34rem;left:0;font-size:.85rem}
+#rsvp-fixed-side{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem .65rem;font-size:.91rem}
+#rsvp-fixed-side strong{border-radius:999px;padding:.2rem .65rem;background:var(--rose);color:var(--wine-deep)}
 .response-card label{display:grid;gap:.45rem;font-size:.91rem;font-weight:600}
 .response-card input,.response-card textarea,.response-card select{display:block;width:100%;min-width:0;min-height:48px;background:#fffcf8;border:1px solid #ad9389;border-radius:8px;padding:.6rem .85rem;font-size:1rem;font-weight:400;line-height:1.4}
 .response-card textarea{resize:vertical}

@@ -71,6 +71,12 @@
   const rsvpSide = rsvp.elements.side;
   rsvpSide.value = initialSide;
   rsvpSide.disabled = requestedTab !== -1;
+  if (rsvpSide.disabled) {
+    byId('rsvp-side-choice').hidden = true;
+    const fixedSide = byId('rsvp-fixed-side');
+    fixedSide.querySelector('strong').textContent = wishSide;
+    fixedSide.hidden = false;
+  }
   document.querySelector('.side-switch').hidden = false;
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', () => showSchedule(sides[index]));

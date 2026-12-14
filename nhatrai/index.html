@@ -14,11 +14,11 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Ảnh cưới của Thanh Thúy và Đức Dũng">
   <meta property="og:description" content="Chủ nhật, 27 tháng 12 năm 2026 · Hưng Yên">
-  <title>Lễ Thành Hôn · Thanh Thúy & Đức Dũng · Thiệp cưới</title>
+  <title>Lễ Thành Hôn · Đức Dũng &amp; Thanh Thúy · Thiệp cưới</title>
   <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon.png">
-  <link rel="stylesheet" href="../css/wedding.css?v=wish-wall">
+  <link rel="stylesheet" href="../css/wedding.css?v=invitation-side">
   <script defer src="../config.js?v=side-music"></script>
-  <script defer src="../js/wedding.js?v=schedule-only"></script>
+  <script defer src="../js/wedding.js?v=invitation-side"></script>
 </head>
 <body>
   <div class="falling-hearts" aria-hidden="true">
@@ -67,7 +67,7 @@
           <source media="(max-width: 680px)" srcset="../assets/cover-6925-small.webp">
           <img src="../assets/cover-6925.webp" width="1328" height="1902" fetchpriority="high" alt="Thanh Thúy ngồi giữa hoa trắng, Đức Dũng đứng cạnh trong bộ vest đen">
         </picture>
-        <figcaption>Thanh Thúy <i>&amp;</i> Đức Dũng</figcaption>
+        <figcaption>Đức Dũng <i>&amp;</i> Thanh Thúy</figcaption>
       </figure>
     </section>
 
@@ -146,7 +146,8 @@
           <form class="response-card" id="rsvp-form">
             <h3>Xác nhận tham dự</h3>
             <label>Tên của bạn <input name="name" required maxlength="100" autocomplete="name" placeholder="Họ và tên"></label>
-            <label>Bạn nhận thiệp bên <select name="side"><option value="bride">Nhà gái</option><option value="groom">Nhà trai</option></select></label>
+            <label id="rsvp-side-choice">Bạn nhận thiệp bên <select name="side"><option value="bride">Nhà gái</option><option value="groom">Nhà trai</option></select></label>
+            <p id="rsvp-fixed-side" hidden>Bạn nhận thiệp bên <strong></strong></p>
             <label>Bạn có thể tham dự? <select name="attending"><option value="Có">Có, mình sẽ đến</option><option value="Không">Mình rất tiếc không thể đến</option></select></label>
             <label id="guest-field">Số khách (gồm cả bạn) <input name="guests" type="number" min="1" max="20" value="1" required></label>
             <label class="trap" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
@@ -179,7 +180,7 @@
     </section>
   </main>
 
-  <footer class="footer"><p class="footer-names">Thanh Thúy <i>&amp;</i> Đức Dũng</p><p>Cảm ơn bạn đã dành thời gian ghé xem thiệp.</p><a href="#dau-trang">Về đầu thiệp</a></footer>
+  <footer class="footer"><p class="footer-names">Đức Dũng <i>&amp;</i> Thanh Thúy</p><p>Cảm ơn bạn đã dành thời gian ghé xem thiệp.</p><a href="#dau-trang">Về đầu thiệp</a></footer>
   <nav class="quick-nav" aria-label="Lối tắt trên điện thoại"><a href="#lich-cuoi">Lịch cưới</a><a href="#album">Album</a><a href="#hoi-dap" class="quick-primary">Xác nhận</a></nav>
 
   <dialog class="lightbox" id="lightbox" aria-label="Xem ảnh cưới">
