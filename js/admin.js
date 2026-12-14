@@ -7,6 +7,7 @@
   const SBC = CFG.supabase || {};
   const SB = SBC.url && SBC.anonKey ? { url: SBC.url.replace(/\/+$/, ''), key: SBC.anonKey } : null;
   const SESSION_KEY = 'wedding-admin-session';
+  const refreshMinutes = 10;
   const $ = (sel, root = document) => root.querySelector(sel);
 
   let session = readSession();     // { token, email, exp }
@@ -115,7 +116,7 @@
       wishes = nextWishes;
       if (changed || !$('#who').textContent) renderAll();
       const updated = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      status.textContent = `Đã cập nhật lúc ${updated} · Tự làm mới mỗi 10 giây`;
+      status.textContent = `Đã cập nhật lúc ${updated} · Tự làm mới mỗi ${refreshMinutes} phút`;
     }).catch(() => {
       if (session === activeSession) status.textContent = 'Chưa cập nhật được. Bấm “Làm mới” để thử lại.';
     }).finally(() => {
@@ -348,7 +349,7 @@
     renderAll();
     loadAll();
     clearInterval(timer);
-    timer = setInterval(() => { if (!document.hidden) loadAll(); }, 10000);
+    timer = setInterval(() => { if (!document.hidden) loadAll(); }, refreshMinutes * 60_000);
   }
 
   function init() {
@@ -366,12 +367,6 @@
     });
     $('#logout').addEventListener('click', () => logout('Đã đăng xuất.'));
     $('#refresh').addEventListener('click', loadAll);
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && session) loadAll();
-    });
-    window.addEventListener('focus', () => {
-      if (session) loadAll();
-    });
     $('#q').addEventListener('input', renderRsvps);
     document.querySelectorAll('#sideSeg .seg__btn').forEach((btn) => btn.addEventListener('click', () => {
       sideFilter = btn.dataset.side;
@@ -394,7 +389,6 @@
       $('#wishTab').hidden = activeTab !== 'wish';
       $('#stats').hidden = activeTab !== 'rsvp';
       renderSeg();
-      loadAll();
     }));
     if (session) enterPanel(); else show('login');
   }
