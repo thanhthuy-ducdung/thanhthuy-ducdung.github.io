@@ -12,7 +12,7 @@ export const defaultAlbum = {
     5870, 6030, 6137, 6343, 6528, 6701, 6773, 7146],
 };
 
-export const albumSize = 20;
+export const maxAlbumPhotos = 30;
 
 export function isUploadedPhoto(id) {
   return typeof id === 'string' && /^upload-[0-9a-f]{64}$/.test(id);
@@ -24,7 +24,8 @@ export function isAlbumPhoto(id) {
 
 export function validAlbum(album) {
   return Boolean(album && isAlbumPhoto(album.cover) && Array.isArray(album.photos)
-    && album.photos.length === albumSize && new Set(album.photos).size === albumSize
+    && album.photos.length <= maxAlbumPhotos
+    && new Set(album.photos).size === album.photos.length
     && !album.photos.includes(album.cover) && album.photos.every(isAlbumPhoto));
 }
 

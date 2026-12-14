@@ -27,8 +27,9 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['cover', 'photos'])
         && (request.resource.data.cover in allowedPhotos()
           || (request.resource.data.cover is string && request.resource.data.cover.matches('upload-[0-9a-f]{64}')))
-        && request.resource.data.photos is list && request.resource.data.photos.size() == 20
-        && request.resource.data.photos.toSet().size() == 20
+        && request.resource.data.photos is list
+        && request.resource.data.photos.size() <= 30
+        && request.resource.data.photos.toSet().size() == request.resource.data.photos.size()
         && !(request.resource.data.cover in request.resource.data.photos);
     }
     function albumUsesPhoto(id) {

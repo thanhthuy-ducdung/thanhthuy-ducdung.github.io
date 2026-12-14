@@ -140,6 +140,7 @@
   }
 
   const grid = byId('album-grid');
+  const albumSection = byId('album');
   const more = byId('album-more');
   const initialPhotos = Array.from(grid.querySelectorAll('a')).map((anchor) => ({
     full: anchor.getAttribute('href'), thumb: anchor.querySelector('img').getAttribute('src'), alt: anchor.querySelector('img').alt,
@@ -225,7 +226,7 @@
   dataStore.then(async (store) => {
     const album = await store.loadAlbum();
     if (!album) return;
-    const { fullPhoto, defaultAlbum, isUploadedPhoto, validAlbum } = await import(new URL(`${assetPrefix}js/wedding-album.mjs?v=photo-upload`, document.baseURI).href);
+    const { fullPhoto, defaultAlbum, isUploadedPhoto, validAlbum } = await import(new URL(`${assetPrefix}js/wedding-album.mjs?v=album-30`, document.baseURI).href);
     if (!validAlbum(album)) return;
     const cover = document.querySelector('.cover-photo picture');
     if (album.cover !== defaultAlbum.cover) {
@@ -248,6 +249,9 @@
       return originalPhotos.get(full) || { full, thumb: `${assetPrefix}assets/thumbs/${id}.webp`, alt: 'Ảnh cưới Thanh Thúy và Đức Dũng' };
     }));
     grid.replaceChildren(...albumEntries(albumExpanded ? photos : photos.slice(0, initialPhotos.length)));
+    more.hidden = albumExpanded || photos.length <= initialPhotos.length;
+    albumSection.hidden = photos.length === 0;
+    for (const link of document.querySelectorAll('a[href="#album"]')) link.hidden = albumSection.hidden;
     if (currentPhoto) {
       const index = photos.findIndex((photo) => (photo.href || photo.full) === currentPhoto);
       if (index === -1) lightbox.close();

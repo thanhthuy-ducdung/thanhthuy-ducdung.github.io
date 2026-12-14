@@ -1,4 +1,4 @@
-import { albumSize, defaultAlbum, fullPhoto, isUploadedPhoto, photoIds, validAlbum } from './wedding-album.mjs?v=photo-upload';
+import { defaultAlbum, fullPhoto, isUploadedPhoto, maxAlbumPhotos, photoIds, validAlbum } from './wedding-album.mjs?v=album-30';
 import { listUploadedPhotos, loadAlbum, readUploadedPhoto, saveAlbum, uploadAlbumPhoto } from './wedding-firebase.mjs?v=photo-upload';
 import { prepareAlbumPhoto } from './prepare-album-photo.mjs';
 
@@ -14,6 +14,7 @@ export async function initPhotoSelection() {
   const dialog = byId('photo-picker-preview');
   const largeImage = byId('photo-picker-image');
   const files = byId('photo-files');
+  const folder = byId('photo-folder');
   const upload = byId('photo-upload');
   const uploadStatus = byId('photo-upload-status');
   const [published, uploads] = await Promise.all([loadAlbum(), listUploadedPhotos()]);
@@ -29,7 +30,7 @@ export async function initPhotoSelection() {
     const draft = JSON.parse(localStorage.getItem(draftKey));
     if (knownPhotos.has(draft?.cover) && Array.isArray(draft.photos)) {
       cover = draft.cover;
-      photos = new Set(draft.photos.filter((id) => id !== cover && knownPhotos.has(id)).slice(0, albumSize));
+      photos = new Set(draft.photos.filter((id) => id !== cover && knownPhotos.has(id)).slice(0, maxAlbumPhotos));
     }
   } catch { /* local drafts are optional */ }
 
@@ -38,11 +39,12 @@ export async function initPhotoSelection() {
   }
 
   function refreshSelection() {
-    count.textContent = `${photos.size} / ${albumSize} ảnh album · Ảnh bìa ${photoLabel(cover)}`;
+    count.textContent = `${photos.size} / ${maxAlbumPhotos} ảnh album · Ảnh bìa ${photoLabel(cover)}`;
     save.disabled = saving || uploading || !validAlbum(selection());
     files.disabled = uploading;
-    upload.disabled = uploading || files.files.length === 0;
-    copy.disabled = photos.size !== albumSize;
+    folder.disabled = uploading;
+    upload.disabled = uploading || (!files.files.length && !folder.files.length);
+    copy.disabled = !validAlbum(selection());
     for (const [id, { album, coverButton, card }] of controls) {
       album.checked = photos.has(id);
       album.disabled = saving || id === cover;
@@ -99,9 +101,9 @@ export async function initPhotoSelection() {
     album.setAttribute('aria-label', `Thêm ảnh ${labelText} vào album`);
     label.append(album, 'Album');
     album.addEventListener('change', () => {
-      if (album.checked && photos.size === albumSize) {
+      if (album.checked && photos.size >= maxAlbumPhotos) {
         album.checked = false;
-        status.textContent = 'Album đã đủ 20 ảnh. Bỏ một ảnh trước khi thêm ảnh khác.';
+        status.textContent = `Album đã đủ ${maxAlbumPhotos} ảnh. Bỏ một ảnh để thêm ảnh khác.`;
         return;
       }
       if (album.checked) photos.add(id);
@@ -126,10 +128,24 @@ export async function initPhotoSelection() {
 
   for (const { id, thumb } of uploads) appendPhoto(id, thumb);
   for (const id of photoIds) appendPhoto(id, `assets/thumbs/${id}.webp`);
-  files.addEventListener('change', refreshSelection);
+  for (const input of [files, folder]) {
+    input.addEventListener('change', () => {
+      if (input.files.length) (input === files ? folder : files).value = '';
+      refreshSelection();
+    });
+  }
   upload.addEventListener('click', async () => {
-    if (uploading || !files.files.length) return;
-    const selectedFiles = Array.from(files.files);
+    if (uploading) return;
+    const selectedFiles = Array.from(files.files.length ? files.files : folder.files)
+      .filter((file) => ['image/jpeg', 'image/png', 'image/webp'].includes(file.type));
+    if (!selectedFiles.length) {
+      uploadStatus.textContent = 'Chưa có ảnh JPG, PNG hoặc WebP trong phần đã chọn.';
+      return;
+    }
+    if (selectedFiles.length > maxAlbumPhotos) {
+      uploadStatus.textContent = `Bạn đã chọn ${selectedFiles.length} ảnh. Mỗi lần tải tối đa ${maxAlbumPhotos} ảnh.`;
+      return;
+    }
     uploading = true;
     refreshSelection();
     let added = 0;
@@ -154,6 +170,7 @@ export async function initPhotoSelection() {
       added += 1;
     }
     files.value = '';
+    folder.value = '';
     uploading = false;
     refreshSelection();
     uploadStatus.textContent = [
