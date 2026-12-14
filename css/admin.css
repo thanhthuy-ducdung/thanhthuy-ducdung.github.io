@@ -65,6 +65,7 @@ input, select {
 .btn.danger { border-color: var(--no); color: var(--no); }
 .bar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
 .bar .btn { width: 8rem; min-height: 46px; font-weight: 650; }
+.sync-status { margin: -.35rem 0 .8rem; color: var(--muted); font-size: .8rem; }
 .spacer { flex: 1; }
 .who { color: var(--wine); font-size: .95rem; }
 

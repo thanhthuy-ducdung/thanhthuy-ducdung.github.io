@@ -13,6 +13,8 @@
   let rsvps = [];
   let wishes = [];
   let timer = null;
+  let pendingLoad = null;
+  let activeTab = 'rsvp';
   let sideFilter = '';             // '' = both sides, otherwise 'Nhà trai' or 'Nhà gái'
   let attendFilter = '';           // '' = everyone, otherwise 'Có' (will come) or 'Không' (will not)
 
@@ -82,6 +84,9 @@
   function logout(message) {
     saveSession(null);
     clearInterval(timer);
+    pendingLoad = null;
+    $('#refresh').disabled = false;
+    $('#sync-status').textContent = '';
     rsvps = [];
     wishes = [];
     $('#password').value = '';
@@ -90,19 +95,36 @@
   }
 
   // ----- data ------------------------------------------------------------
-  async function loadAll() {
-    try {
-      const [r, w] = await Promise.all([
-        api('/rest/v1/rsvps?select=*&order=created_at.desc'),
-        api('/rest/v1/wishes?select=*&order=created_at.desc'),
-      ]);
-      rsvps = await r.json();
-      wishes = await w.json();
-      say('');
-      renderAll();
-    } catch (e) {
-      if (e.message !== '401') say('Không tải được dữ liệu. Bạn bấm "Làm mới" thử lại.', false);
-    }
+  function loadAll() {
+    if (!session) return Promise.resolve();
+    if (pendingLoad) return pendingLoad;
+    const activeSession = session;
+    const refresh = $('#refresh');
+    const status = $('#sync-status');
+    refresh.disabled = true;
+    status.textContent = 'Đang cập nhật…';
+    const noCache = { cache: 'no-store' };
+    pendingLoad = Promise.all([
+      api('/rest/v1/rsvps?select=*&order=created_at.desc', noCache).then((response) => response.json()),
+      api('/rest/v1/wishes?select=*&order=created_at.desc', noCache).then((response) => response.json()),
+    ]).then(([nextRsvps, nextWishes]) => {
+      if (session !== activeSession) return;
+      const changed = JSON.stringify(rsvps) !== JSON.stringify(nextRsvps)
+        || JSON.stringify(wishes) !== JSON.stringify(nextWishes);
+      rsvps = nextRsvps;
+      wishes = nextWishes;
+      if (changed || !$('#who').textContent) renderAll();
+      const updated = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      status.textContent = `Đã cập nhật lúc ${updated} · Tự làm mới mỗi 10 giây`;
+    }).catch(() => {
+      if (session === activeSession) status.textContent = 'Chưa cập nhật được. Bấm “Làm mới” để thử lại.';
+    }).finally(() => {
+      if (session === activeSession) {
+        pendingLoad = null;
+        refresh.disabled = false;
+      }
+    });
+    return pendingLoad;
   }
 
   // ----- render ----------------------------------------------------------
@@ -117,9 +139,10 @@
 
   // The three big buttons: all / groom's side / bride's side, each with its number of replies.
   function renderSeg() {
+    const records = activeTab === 'wish' ? wishes : rsvps;
     document.querySelectorAll('#sideSeg .seg__btn').forEach((btn) => {
       const side = btn.dataset.side;
-      const count = side ? rsvps.filter((r) => r.side === side).length : rsvps.length;
+      const count = side ? records.filter((r) => r.side === side).length : records.length;
       btn.textContent = '';
       btn.append(document.createTextNode(side || 'Tất cả'), el('small', '', ` (${count})`));
       btn.classList.toggle('on', side === sideFilter);
@@ -242,6 +265,7 @@
           const updated = await response.json();
           if (!updated.some((row) => String(row.id) === String(w.id))) throw new Error('Wish not updated');
           w.side = sideSelect.value || null;
+          renderSeg();
           renderWishes();
           say('Đã cập nhật bên nhận lời chúc.', true);
         } catch (error) {
@@ -289,6 +313,7 @@
         return;
       }
       wishes = wishes.filter((wish) => wish.id !== w.id);
+      renderSeg();
       renderWishes();
       say('Đã xóa lời chúc khỏi thiệp.', true);
     } catch (error) {
@@ -320,9 +345,10 @@
   // ----- start -----------------------------------------------------------
   function enterPanel() {
     show('panel');
+    renderAll();
     loadAll();
     clearInterval(timer);
-    timer = setInterval(() => { if (!document.hidden) loadAll(); }, 60000);
+    timer = setInterval(() => { if (!document.hidden) loadAll(); }, 10000);
   }
 
   function init() {
@@ -340,6 +366,12 @@
     });
     $('#logout').addEventListener('click', () => logout('Đã đăng xuất.'));
     $('#refresh').addEventListener('click', loadAll);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && session) loadAll();
+    });
+    window.addEventListener('focus', () => {
+      if (session) loadAll();
+    });
     $('#q').addEventListener('input', renderRsvps);
     document.querySelectorAll('#sideSeg .seg__btn').forEach((btn) => btn.addEventListener('click', () => {
       sideFilter = btn.dataset.side;
@@ -357,8 +389,12 @@
     $('#csv').addEventListener('click', exportCsv);
     document.querySelectorAll('.tab').forEach((tab) => tab.addEventListener('click', () => {
       document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t === tab));
-      $('#rsvpTab').hidden = tab.dataset.tab !== 'rsvp';
-      $('#wishTab').hidden = tab.dataset.tab !== 'wish';
+      activeTab = tab.dataset.tab;
+      $('#rsvpTab').hidden = activeTab !== 'rsvp';
+      $('#wishTab').hidden = activeTab !== 'wish';
+      $('#stats').hidden = activeTab !== 'rsvp';
+      renderSeg();
+      loadAll();
     }));
     if (session) enterPanel(); else show('login');
   }

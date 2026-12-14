@@ -322,7 +322,6 @@
     name: values.get('name').trim(), message: values.get('message').trim(), approved: true, side: wishSide,
   }), 'Cảm ơn bạn! Lời chúc của bạn đã hiện trên thiệp.');
 
-  byId('wish-side-label').textContent = wishSide;
   byId('wish-wall-side-label').textContent = wishSide;
   const wishMessage = wish.elements.message;
   wish.querySelector('.wish-emoji-picker').addEventListener('click', (event) => {
