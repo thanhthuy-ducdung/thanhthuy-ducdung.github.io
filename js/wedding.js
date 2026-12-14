@@ -275,10 +275,18 @@
       status.textContent = 'Đang gửi…';
       try {
         if (!databaseUrl || !databaseKey) throw new Error('Database unavailable');
-        const response = await fetch(`${databaseUrl}/rest/v1/${table}`, {
-          method: 'POST', headers: { ...headers(), Prefer: 'return=minimal' }, body: JSON.stringify(row),
+        const isWish = form === wish;
+        const selection = isWish ? '?select=id' : '';
+        const response = await fetch(`${databaseUrl}/rest/v1/${table}${selection}`, {
+          method: 'POST',
+          headers: { ...headers(), Prefer: isWish ? 'return=representation' : 'return=minimal' },
+          body: JSON.stringify(row),
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (isWish) {
+          const saved = await response.json().catch(() => []);
+          if (saved?.[0]?.id != null) ownWishIds.add(saved[0].id);
+        }
         try {
           if (localStorage.getItem(storageKey) === JSON.stringify(draft)) localStorage.removeItem(storageKey);
         } catch { /* delivery succeeded even if storage is unavailable */ }
@@ -292,6 +300,7 @@
           const wall = byId('wish-wall');
           // An older read may finish after the insert.
           wishRequest += 1;
+          wishSnapshot = null;
           list.prepend(wishItem(row));
           if (list.children.length > 12) list.lastElementChild.remove();
           byId('wish-wall-status').hidden = true;
@@ -349,27 +358,69 @@
     return item;
   }
 
+  const ownWishIds = new Set();
+  const notice = byId('wish-notice');
+  const announcement = byId('wish-live-announcement');
   let wishRequest = 0;
+  let wishReadPending = false;
+  let wishSnapshot = null;
+  let newestWishId = null;
+  let noticeTimer;
+
+  function dismissWishNotice() {
+    clearTimeout(noticeTimer);
+    notice.hidden = true;
+    announcement.textContent = '';
+  }
+
+  function showWishNotice() {
+    clearTimeout(noticeTimer);
+    notice.hidden = false;
+    announcement.textContent = `${wishSide} có lời chúc mới.`;
+    noticeTimer = setTimeout(dismissWishNotice, 10_000);
+  }
+
+  notice.addEventListener('click', dismissWishNotice);
   async function loadWishes() {
+    if (wishReadPending) return;
+    wishReadPending = true;
     const status = byId('wish-wall-status');
     const request = ++wishRequest;
-    status.textContent = 'Đang tải lời chúc…';
     try {
       if (!databaseUrl || !databaseKey) throw new Error('Database unavailable');
-      const response = await fetch(`${databaseUrl}/rest/v1/wishes?select=name,message&side=eq.${encodeURIComponent(wishSide)}&approved=eq.true&order=created_at.desc&limit=12`, { headers: headers() });
+      const response = await fetch(`${databaseUrl}/rest/v1/wishes?select=id,name,message&side=eq.${encodeURIComponent(wishSide)}&approved=eq.true&order=id.desc&limit=12`, {
+        headers: headers(), cache: 'no-store',
+      });
       if (!response.ok) throw new Error('Could not load wishes');
       const wishes = await response.json();
       if (request !== wishRequest) return;
       if (!Array.isArray(wishes)) throw new Error('Unexpected wishes response');
-      byId('wish-list').replaceChildren(...wishes.map(wishItem));
+      if (newestWishId !== null && wishes.some((item) => item.id > newestWishId && !ownWishIds.has(item.id))) {
+        showWishNotice();
+      }
+      newestWishId = Math.max(newestWishId ?? 0, wishes[0]?.id ?? 0);
+      const snapshot = JSON.stringify(wishes);
+      if (snapshot !== wishSnapshot) {
+        byId('wish-list').replaceChildren(...wishes.map(wishItem));
+        wishSnapshot = snapshot;
+      }
       status.hidden = wishes.length > 0;
       if (!wishes.length) status.textContent = 'Chưa có lời chúc nào.';
     } catch {
-      if (request === wishRequest) {
+      if (request === wishRequest && !byId('wish-list').children.length) {
         status.hidden = false;
-        status.textContent = 'Chưa tải được lời chúc. Bạn thử tải lại trang nhé.';
+        status.textContent = 'Chưa tải được lời chúc. Thiệp sẽ tự thử lại.';
       }
+    } finally {
+      wishReadPending = false;
     }
   }
+
   loadWishes();
+  if (databaseUrl && databaseKey) {
+    setInterval(() => { if (!document.hidden) loadWishes(); }, 8_000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) loadWishes();
+    });
+  }
 })();
