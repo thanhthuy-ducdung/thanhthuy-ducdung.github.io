@@ -9,7 +9,7 @@ window.WEDDING_CONFIG = {
     groom: "Đức Dũng",
     bride: "Thanh Thúy",
     // The photo in the polaroid frame, e.g. "assets/album/web/01.jpg". "" shows an empty frame.
-    photo: "",
+    photo: "assets/cover-6925.webp",
   },
 
   announcement: "Trân trọng báo tin lễ thành hôn của con chúng tôi",
@@ -17,15 +17,15 @@ window.WEDDING_CONFIG = {
   families: {
     groom: {
       title: "Nhà trai",
-      father: "",
-      mother: "",
-      address: "",
+      father: "Ông Bùi Văn Duyệt",
+      mother: "Bà Phí Thị Thuý",
+      address: "Thôn Cổ Xá, xã Đông Tiên Hưng, tỉnh Hưng Yên",
     },
     bride: {
       title: "Nhà gái",
       father: "Ông Nguyễn Đức Nhã",
       mother: "Bà Phạm Thị Nụ",
-      address: "Thôn An Bình, Xã Nam Tiên Hưng, Tỉnh Hưng Yên",
+      address: "Thôn An Bình, xã Nam Tiên Hưng, tỉnh Hưng Yên",
     },
   },
 
@@ -37,26 +37,27 @@ window.WEDDING_CONFIG = {
     groom: {
       label: "Nhà trai",
       title: "Lễ Thành Hôn",
-      date: "",                  // year-month-day, e.g. "2026-12-20"
-      time: "",                  // start time, 24-hour clock, e.g. "11:00"
-      arrival: "",               // guest arrival time, e.g. "10:30"
+      date: "2026-12-27",
+      time: "11:00",
+      arrival: "09:00",
       durationHours: 3,          // used for the add-to-calendar link
-      lunar: "",                 // e.g. "Nhằm ngày 12 tháng 11 năm Bính Ngọ"
-      venue: "",
-      address: "",
+      lunar: "Tức ngày 19 tháng 11 năm Bính Ngọ (âm lịch)",
+      venue: "Tư gia nhà trai",
+      address: "Thôn Cổ Xá, xã Đông Tiên Hưng, tỉnh Hưng Yên",
+      mapUrl: "https://maps.app.goo.gl/6ZQqWjSfkyQSPDGH7",
       // What Google Maps should search for: an address, a place name, or coordinates. "" = use address.
-      mapQuery: "",
+      mapQuery: "20.543670,106.332234",
     },
     bride: {
       label: "Nhà gái",
       title: "Lễ Vu Quy",
-      date: "",
-      time: "",
-      arrival: "",
+      date: "2026-12-27",
+      time: "11:00",
+      arrival: "08:00",
       durationHours: 3,
-      lunar: "",
+      lunar: "Tức ngày 19 tháng 11 năm Bính Ngọ (âm lịch)",
       venue: "Tư gia nhà gái",
-      address: "Thôn An Bình, Xã Nam Tiên Hưng, Tỉnh Hưng Yên",
+      address: "Thôn An Bình, xã Nam Tiên Hưng, tỉnh Hưng Yên",
       mapQuery: "20.525148,106.288985",   // exact pin of the bride's house (from the shared Google Maps link)
     },
   },

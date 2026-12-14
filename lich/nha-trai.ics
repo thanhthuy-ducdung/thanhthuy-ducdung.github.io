@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Thanh Thuy Duc Dung//Thiep cuoi//VI
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:20261227-tiec-nha-trai@thanhthuy-ducdung
+DTSTAMP:20261214T000000Z
+DTSTART:20261227T020000Z
+SUMMARY:Tiệc cưới nhà trai · Thanh Thúy & Đức Dũng
+LOCATION:Thôn Cổ Xá\, xã Đông Tiên Hưng\, tỉnh Hưng Yên
+URL:https://maps.app.goo.gl/6ZQqWjSfkyQSPDGH7
+END:VEVENT
+BEGIN:VEVENT
+UID:20261227-thanh-hon@thanhthuy-ducdung
+DTSTAMP:20261214T000000Z
+DTSTART:20261227T040000Z
+SUMMARY:Lễ thành hôn · Thanh Thúy & Đức Dũng
+LOCATION:Thôn Cổ Xá\, xã Đông Tiên Hưng\, tỉnh Hưng Yên
+URL:https://maps.app.goo.gl/6ZQqWjSfkyQSPDGH7
+END:VEVENT
+END:VCALENDAR

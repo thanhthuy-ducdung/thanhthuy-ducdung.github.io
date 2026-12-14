@@ -249,7 +249,21 @@
 
   async function removeWish(w) {
     if (!window.confirm(`Xóa lời chúc của "${w.name}"?`)) return;
-    try { await api(`/rest/v1/wishes?id=eq.${encodeURIComponent(w.id)}`, { method: 'DELETE' }); await loadAll(); } catch (e) { /* shown by api() */ }
+    try {
+      const response = await api(`/rest/v1/wishes?id=eq.${encodeURIComponent(w.id)}&select=id`, {
+        method: 'DELETE', headers: { Prefer: 'return=representation' },
+      });
+      const removed = await response.json();
+      if (!removed.some((row) => String(row.id) === String(w.id))) {
+        say('Không xóa được lời chúc. Bạn kiểm tra lại quyền quản trị nhé.', false);
+        return;
+      }
+      wishes = wishes.filter((wish) => wish.id !== w.id);
+      renderWishes();
+      say('Đã xóa lời chúc khỏi thiệp.', true);
+    } catch (error) {
+      if (error.message !== '401') say('Xóa chưa thành công. Bạn thử lại nhé.', false);
+    }
   }
 
   // CSV that opens correctly in Excel with Vietnamese letters (UTF-8 BOM). Cells starting with = + - @ are neutralised.

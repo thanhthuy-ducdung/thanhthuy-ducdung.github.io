@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Thanh Thuy Duc Dung//Thiep cuoi//VI
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:20261227-tiec-nha-gai@thanhthuy-ducdung
+DTSTAMP:20261214T000000Z
+DTSTART:20261227T010000Z
+SUMMARY:Tiệc cưới nhà gái · Thanh Thúy & Đức Dũng
+LOCATION:Thôn An Bình\, xã Nam Tiên Hưng\, tỉnh Hưng Yên
+URL:https://www.google.com/maps/search/?api=1&query=20.525148%2C106.288985
+END:VEVENT
+BEGIN:VEVENT
+UID:20261227-vu-quy@thanhthuy-ducdung
+DTSTAMP:20261214T000000Z
+DTSTART:20261227T040000Z
+SUMMARY:Lễ vu quy · Thanh Thúy & Đức Dũng
+LOCATION:Thôn An Bình\, xã Nam Tiên Hưng\, tỉnh Hưng Yên
+URL:https://www.google.com/maps/search/?api=1&query=20.525148%2C106.288985
+END:VEVENT
+END:VCALENDAR
