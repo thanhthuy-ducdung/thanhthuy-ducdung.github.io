@@ -161,6 +161,12 @@ button{cursor:pointer}
 #rsvp-fixed-side strong{border-radius:999px;padding:.2rem .65rem;background:var(--rose);color:var(--wine-deep)}
 .response-card label{display:grid;gap:.45rem;font-size:.91rem;font-weight:600}
 .response-card input,.response-card textarea,.response-card select{display:block;width:100%;min-width:0;min-height:48px;background:#fffcf8;border:1px solid #ad9389;border-radius:8px;padding:.6rem .85rem;font-size:1rem;font-weight:400;line-height:1.4}
+.response-side{min-inline-size:0;margin:0;padding:0;border:0}
+.response-side legend{padding:0;margin-bottom:.45rem;font-size:.91rem;font-weight:600}
+.response-side-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+.response-card .response-side label{display:flex;align-items:center;justify-content:center;gap:.45rem;min-height:48px;padding:.45rem .3rem;border:1px solid #bf9b99;border-radius:12px;background:#fcf2ec;cursor:pointer}
+.response-card .response-side label:has(input:checked){border-color:var(--wine);background:#efdfdd;color:var(--wine-deep)}
+.response-card .response-side input{flex:none;width:1rem;height:1rem;min-height:0;margin:0;padding:0;accent-color:var(--wine);cursor:pointer}
 .response-card textarea{resize:vertical}
 .wish-message textarea{min-height:9.5rem}
 .wish-limit{margin-top:-.35rem;color:var(--muted);font-size:.8rem}

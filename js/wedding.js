@@ -69,20 +69,17 @@
   }
 
   showSchedule(initialSide);
-  const rsvpSide = rsvp.elements.side;
-  rsvpSide.value = initialSide;
-  rsvpSide.disabled = !sharedInvitation;
-  if (rsvpSide.disabled) {
-    byId('rsvp-side-choice').hidden = true;
+  for (const form of [rsvp, wish]) {
+    const choice = byId(form === rsvp ? 'rsvp-side-choice' : 'wish-side-choice');
+    choice.hidden = !sharedInvitation;
+    for (const field of choice.querySelectorAll('[name="side"]')) field.disabled = !sharedInvitation;
+  }
+  if (!sharedInvitation) {
     const fixedSide = byId('rsvp-fixed-side');
     fixedSide.querySelector('strong').textContent = wishSide;
     fixedSide.hidden = false;
   }
   document.querySelector('.side-switch').hidden = false;
-  const wishSideChoice = wish.elements.side;
-  wishSideChoice.value = initialSide;
-  wishSideChoice.disabled = !sharedInvitation;
-  byId('wish-side-choice').hidden = !sharedInvitation;
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', () => showSchedule(sides[index]));
     tab.addEventListener('keydown', (event) => {
@@ -260,7 +257,7 @@
       const fields = Object.fromEntries(values);
       delete fields.website;
       if (form === rsvp) {
-        if (rsvpSide.disabled) fields.side = initialSide;
+        if (!sharedInvitation) fields.side = initialSide;
         if (!('guests' in fields)) fields.guests = form.elements.guests.value;
       }
       draft = { kind: table, savedAt: new Date().toISOString(), fields, row };
@@ -284,11 +281,8 @@
         draft = undefined;
         download.hidden = true;
         form.reset();
-        if (isWish) {
-          wishSideChoice.value = fields.side || initialSide;
-          updateWishLimit();
-        }
-        if (form === rsvp) { rsvpSide.value = fields.side; syncGuests(); }
+        if (isWish) updateWishLimit();
+        if (form === rsvp) syncGuests();
         status.textContent = confirmation;
         if (form === wish) {
           const list = byId('wish-list');
@@ -319,7 +313,7 @@
   rsvp.elements.attending.addEventListener('change', syncGuests);
   syncGuests();
   handleForm(rsvp, 'rsvps', (values) => ({
-    name: values.get('name').trim(), side: labels[rsvpSide.disabled ? initialSide : values.get('side')], attending: values.get('attending'),
+    name: values.get('name').trim(), side: labels[sharedInvitation ? values.get('side') : initialSide], attending: values.get('attending'),
     guests: values.get('attending') === 'Có' ? Number(values.get('guests')) : 0, note: null,
   }), 'Hai chúng mình đã nhận được xác nhận. Cảm ơn bạn!');
   handleForm(wish, 'wishes', (values) => ({
