@@ -14,7 +14,9 @@ for (const [slug, title] of Object.entries(invitations)) {
     .replace('property="og:url" content="https://thanhthuy-ducdung.github.io/"', 'property="og:url" content="https://thanhthuy-ducdung.github.io/' + slug + '/"');
 
   const page = slug === 'nhatrai'
-    ? html.replace('Thiệp cưới Thanh Thúy & Đức Dũng">', 'Thiệp cưới Đức Dũng &amp; Thanh Thúy">')
+    ? html
+      .replace('Thiệp cưới Thanh Thúy & Đức Dũng">', 'Thiệp cưới Đức Dũng &amp; Thanh Thúy">')
+      .replace('Thanh Thúy<br><span>&amp;</span><br>Đức Dũng', 'Đức Dũng<br><span>&amp;</span><br>Thanh Thúy')
     : html;
   await mkdir(path, { recursive: true });
   await writeFile(new URL('index.html', path), page);
