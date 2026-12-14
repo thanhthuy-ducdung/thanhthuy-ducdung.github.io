@@ -243,46 +243,17 @@
     visibleWishes.forEach((w) => {
       const li = el('li', 'wish' + (w.approved ? '' : ' pending'));        // dimmed when hidden from the card
       const top = el('div', 'wish__top');
-      top.append(el('span', 'wish__name', w.name), el('span', 'wish__time', w.side || 'Chưa phân bên'),
+      top.append(el('span', 'wish__name', w.name), el('span', 'wish__side-tag' + (w.side === 'Nhà trai' ? ' is-groom' : ''), w.side || 'Chưa phân bên'),
         el('span', 'wish__time', fmt(w.created_at)),
         el('span', 'wish__state ' + (w.approved ? 'yes' : 'no'), w.approved ? 'Đang hiện trên thiệp' : 'Đã ẩn'));
       const actions = el('div', 'wish__actions');
-      const sideSelect = el('select', 'wish__side');
-      sideSelect.setAttribute('aria-label', `Bên nhận lời chúc của ${w.name}`);
-      for (const [value, label] of [['', 'Chưa phân bên'], ['Nhà trai', 'Nhà trai'], ['Nhà gái', 'Nhà gái']]) {
-        const option = el('option', '', label);
-        option.value = value;
-        sideSelect.append(option);
-      }
-      sideSelect.value = w.side || '';
-      sideSelect.addEventListener('change', async () => {
-        sideSelect.disabled = true;
-        try {
-          const response = await api(`/rest/v1/wishes?id=eq.${encodeURIComponent(w.id)}&select=id,side`, {
-            method: 'PATCH',
-            body: JSON.stringify({ side: sideSelect.value || null }),
-            headers: { Prefer: 'return=representation' },
-          });
-          const updated = await response.json();
-          if (!updated.some((row) => String(row.id) === String(w.id))) throw new Error('Wish not updated');
-          w.side = sideSelect.value || null;
-          renderSeg();
-          renderWishes();
-          say('Đã cập nhật bên nhận lời chúc.', true);
-        } catch (error) {
-          sideSelect.value = w.side || '';
-          if (error.message !== '401') say('Chưa chuyển được lời chúc. Bạn thử lại nhé.', false);
-        } finally {
-          sideSelect.disabled = false;
-        }
-      });
       const toggle = el('button', 'btn small', w.approved ? 'Ẩn' : 'Hiện lại');
       toggle.type = 'button';
       toggle.addEventListener('click', () => setApproved(w, !w.approved));
       const del = el('button', 'btn small danger', 'Xóa');
       del.type = 'button';
       del.addEventListener('click', () => removeWish(w));
-      actions.append(sideSelect, toggle, del);
+      actions.append(toggle, del);
       li.append(top, el('p', 'wish__text', w.message), actions);
       list.append(li);
     });
