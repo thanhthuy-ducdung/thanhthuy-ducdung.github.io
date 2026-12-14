@@ -28,7 +28,7 @@ export function saveResponse(table, id, row) {
 }
 
 export function watchWishes(side, next, error) {
-  const recent = query(collection(db, 'wishes'), where('side', '==', side),
+  const recent = query(collection(db, 'wishes'), where('side', Array.isArray(side) ? 'in' : '==', side),
     where('approved', '==', true), orderBy('created_at', 'desc'), limit(12));
   return onSnapshot(recent, { includeMetadataChanges: true }, (snapshot) =>
     next(records(snapshot), snapshot.metadata.fromCache), error);

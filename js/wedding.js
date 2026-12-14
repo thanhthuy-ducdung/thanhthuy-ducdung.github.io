@@ -7,6 +7,7 @@
   const slug = location.pathname.split('/').filter(Boolean).at(-1);
   const pathSide = sides.find((side) => sidePaths[side] === slug || `thiep-${sidePaths[side]}` === slug);
   const requestedTab = sides.indexOf(pathSide || search.get('side'));
+  const sharedInvitation = requestedTab === -1;
   const assetPrefix = pathSide ? '../' : '';
   const labels = { bride: 'Nhà gái', groom: 'Nhà trai' };
   const tabs = sides.map((side) => byId(`tab-${side}`));
@@ -70,7 +71,7 @@
   showSchedule(initialSide);
   const rsvpSide = rsvp.elements.side;
   rsvpSide.value = initialSide;
-  rsvpSide.disabled = requestedTab !== -1;
+  rsvpSide.disabled = !sharedInvitation;
   if (rsvpSide.disabled) {
     byId('rsvp-side-choice').hidden = true;
     const fixedSide = byId('rsvp-fixed-side');
@@ -78,6 +79,10 @@
     fixedSide.hidden = false;
   }
   document.querySelector('.side-switch').hidden = false;
+  const wishSideChoice = wish.elements.side;
+  wishSideChoice.value = initialSide;
+  wishSideChoice.disabled = !sharedInvitation;
+  byId('wish-side-choice').hidden = !sharedInvitation;
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', () => showSchedule(sides[index]));
     tab.addEventListener('keydown', (event) => {
@@ -199,7 +204,7 @@
     entries[0]?.focus({ preventScroll: true });
   });
 
-  const dataStore = import(new URL(`${assetPrefix}js/wedding-firebase.mjs?v=live-updates`, document.baseURI).href);
+  const dataStore = import(new URL(`${assetPrefix}js/wedding-firebase.mjs?v=wish-side-tags`, document.baseURI).href);
   dataStore.catch(() => {});
 
   function handleForm(form, table, buildRow, confirmation) {
@@ -279,7 +284,10 @@
         draft = undefined;
         download.hidden = true;
         form.reset();
-        if (isWish) updateWishLimit();
+        if (isWish) {
+          wishSideChoice.value = fields.side || initialSide;
+          updateWishLimit();
+        }
         if (form === rsvp) { rsvpSide.value = fields.side; syncGuests(); }
         status.textContent = confirmation;
         if (form === wish) {
@@ -315,10 +323,11 @@
     guests: values.get('attending') === 'Có' ? Number(values.get('guests')) : 0, note: null,
   }), 'Hai chúng mình đã nhận được xác nhận. Cảm ơn bạn!');
   handleForm(wish, 'wishes', (values) => ({
-    name: values.get('name').trim(), message: values.get('message').trim(), approved: true, side: wishSide,
+    name: values.get('name').trim(), message: values.get('message').trim(), approved: true,
+    side: sharedInvitation ? labels[values.get('side')] : wishSide,
   }), 'Cảm ơn bạn! Lời chúc của bạn đã hiện trên thiệp.');
 
-  byId('wish-wall-side-label').textContent = wishSide;
+  byId('wish-wall-side-label').textContent = sharedInvitation ? '' : wishSide;
   const maxWishWords = 5000;
   const countWishWords = (message) => message.trim().match(/[^ \t\r\n\f\v]+/g)?.length ?? 0;
   const wishMessage = wish.elements.message;
@@ -347,19 +356,29 @@
 
   const expandedWishIds = new Set();
 
-  function wishItem({ id, name, message }) {
+  function wishItem({ id, name, message, side }) {
     const item = document.createElement('li');
     if (id != null) item.dataset.wishId = id;
     const author = document.createElement('strong');
     const text = document.createElement('p');
     author.textContent = name;
+    const byline = document.createElement('div');
+    byline.className = 'wish-byline';
+    byline.append(author);
+    if (sharedInvitation) {
+      const tag = document.createElement('span');
+      tag.className = 'wish-side-tag';
+      tag.dataset.side = side;
+      tag.textContent = side;
+      byline.append(tag);
+    }
     text.textContent = message;
     text.id = `wish-message-${id}`;
     const icon = document.createElement('span');
     icon.className = 'wish-icon';
     icon.setAttribute('aria-hidden', 'true');
     icon.textContent = '\u{1F495}';
-    item.append(author, icon, text);
+    item.append(byline, icon, text);
     const toggle = document.createElement('button');
     toggle.className = 'wish-expand';
     toggle.type = 'button';
@@ -397,10 +416,10 @@
     announcement.textContent = '';
   }
 
-  function showWishNotice() {
+  function showWishNotice(side) {
     clearTimeout(noticeTimer);
     notice.hidden = false;
-    announcement.textContent = `${wishSide} có lời chúc mới.`;
+    announcement.textContent = `${side} có lời chúc mới.`;
     noticeTimer = setTimeout(dismissWishNotice, 10_000);
   }
 
@@ -425,11 +444,12 @@
   }
 
   dataStore.then((store) => {
-    store.watchWishes(wishSide, (wishes, fromCache) => {
+    store.watchWishes(sharedInvitation ? Object.values(labels) : wishSide, (wishes, fromCache) => {
       if (fromCache) return;
-      if (previousWishes && wishes.some((item) =>
+      const newWish = previousWishes && wishes.find((item) =>
         !ownWishIds.has(item.id) && !previousWishes.ids.has(item.id)
-        && (item.created_at || '') >= previousWishes.newest)) showWishNotice();
+        && (item.created_at || '') >= previousWishes.newest);
+      if (newWish) showWishNotice(newWish.side);
       previousWishes = { ids: new Set(wishes.map((item) => item.id)), newest: wishes[0]?.created_at || '' };
       const snapshot = JSON.stringify(wishes);
       if (snapshot !== wishSnapshot) {

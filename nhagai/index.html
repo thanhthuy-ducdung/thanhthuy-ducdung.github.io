@@ -16,9 +16,9 @@
   <meta property="og:description" content="Chủ nhật, 27 tháng 12 năm 2026 · Hưng Yên">
   <title>Lễ Vu Quy · Thanh Thúy & Đức Dũng · Thiệp cưới</title>
   <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon.png">
-  <link rel="stylesheet" href="../css/wedding.css?v=two-line-wishes">
+  <link rel="stylesheet" href="../css/wedding.css?v=wish-side-tags">
   <script defer src="../config.js?v=side-music"></script>
-  <script defer src="../js/wedding.js?v=two-line-wishes"></script>
+  <script defer src="../js/wedding.js?v=wish-side-tags"></script>
 </head>
 <body>
   <div class="falling-hearts" aria-hidden="true">
@@ -157,6 +157,7 @@
           <form class="response-card" id="wish-form">
             <h3 class="wish-heading"><span>Gửi lời chúc</span> <span class="wish-decoration" aria-hidden="true"><span class="wish-sticker-mail">&#128140;</span><span class="wish-sticker-heart">&#128149;</span><span class="wish-sticker-star">&#10024;</span></span></h3>
             <label>Tên của bạn <input name="name" required maxlength="100" autocomplete="name" placeholder="Họ và tên"></label>
+            <label id="wish-side-choice" hidden>Bạn nhận thiệp bên <select name="side" disabled><option value="bride">Nhà gái</option><option value="groom">Nhà trai</option></select></label>
             <label class="wish-message">Lời chúc <textarea name="message" required rows="5" aria-describedby="wish-message-limit" placeholder="Viết đôi lời cho Thanh Thúy và Đức Dũng..."></textarea></label>
             <p id="wish-message-limit" class="wish-limit">Tối đa 5.000 từ.</p>
             <div class="wish-emoji-toolbar">
