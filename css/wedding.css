@@ -160,6 +160,9 @@ button{cursor:pointer}
 .response-card input,.response-card textarea,.response-card select{display:block;width:100%;min-width:0;min-height:48px;background:#fffcf8;border:1px solid #ad9389;border-radius:8px;padding:.6rem .85rem;font-size:1rem;font-weight:400;line-height:1.4}
 .response-card textarea{resize:vertical}
 .wish-message textarea{min-height:9.5rem}
+.wish-emoji-picker{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:-.35rem}
+.wish-emoji-picker button{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;border:1px solid #e3c8cb;border-radius:11px;background:#f9ecec;font:400 1.24rem/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.wish-emoji-picker button:is(:hover,:focus-visible){background:#f3d9df;border-color:#bd8b97}
 .response-card select{appearance:none;cursor:pointer;min-height:52px;padding-right:3.35rem;border-color:#bf9b99;border-radius:12px;background:#fcf2ec url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Ccircle cx='15' cy='15' r='14' fill='%23efdfdd'/%3E%3Cpath d='m10.5 13 4.5 4.5 4.5-4.5' fill='none' stroke='%23682939' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right .7rem center;transition:background-color .18s,border-color .18s}
 .response-card select:hover,.response-card select:focus-visible{background-color:#faeae4;border-color:#914e60}
 @supports (appearance:base-select) and selector(::picker(select)){

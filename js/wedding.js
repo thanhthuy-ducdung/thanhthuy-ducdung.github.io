@@ -315,6 +315,18 @@
     name: values.get('name').trim(), message: values.get('message').trim(), approved: true,
   }), 'Cảm ơn bạn! Lời chúc của bạn đã hiện trên thiệp.');
 
+  const wishMessage = wish.elements.message;
+  wish.querySelector('.wish-emoji-picker').addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const emoji = button.textContent.trim();
+    const { selectionStart, selectionEnd, value, maxLength } = wishMessage;
+    if (value.length - (selectionEnd - selectionStart) + emoji.length > maxLength) return;
+    wishMessage.setRangeText(emoji, selectionStart, selectionEnd, 'end');
+    wishMessage.focus({ preventScroll: true });
+    wishMessage.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
   function wishItem({ name, message }) {
     const item = document.createElement('li');
     const author = document.createElement('strong');
