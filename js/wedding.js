@@ -278,7 +278,7 @@
     const icon = document.createElement('span');
     icon.className = 'wish-icon';
     icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = '\u2665';
+    icon.textContent = '\u{1F495}';
     item.append(author, icon, text);
     return item;
   }
