@@ -135,14 +135,13 @@
   const initialPhotos = Array.from(grid.querySelectorAll('a')).map((anchor) => ({
     full: anchor.getAttribute('href'), thumb: anchor.querySelector('img').getAttribute('src'), alt: anchor.querySelector('img').alt,
   }));
-  const allIds = [5397,5408,5417,5443,5464,5484,5490,5500,5506,5518,5605,5629,5633,5682,5690,5710,5719,5735,5749,5781,5812,5827,5845,5870,5908,5925,5939,5950,5985,5986,5990,6003,6030,6049,6065,6121,6137,6276,6286,6340,6343,6354,6360,6370,6382,6463,6487,6528,6535,6558,6567,6588,6620,6640,6661,6701,6773,6862,6905,6925,6953,6988,7043,7046,7109,7146,7195];
-  const seen = new Set(initialPhotos.map((photo) => photo.full));
-  const photos = initialPhotos.concat(allIds.map((id) => {
+  const additionalPhotos = [5397, 5500, 5605, 5719, 5870, 6030, 6137, 6343, 6528, 6701, 6773, 7146];
+  const photos = initialPhotos.concat(additionalPhotos.map((id) => {
     const isOutdoor = id <= 6286;
     const full = `${assetPrefix}assets/photos/${id}.webp${isOutdoor ? '?v=hd' : ''}`;
     const thumb = isOutdoor ? full : `${assetPrefix}assets/thumbs/${id}.webp`;
     return { full, thumb, alt: 'Ảnh cưới Thanh Thúy và Đức Dũng' };
-  }).filter((photo) => !seen.has(photo.full)));
+  }));
   const lightbox = byId('lightbox');
   const lightboxImage = byId('lightbox-image');
   const closePhoto = byId('lightbox-close');
