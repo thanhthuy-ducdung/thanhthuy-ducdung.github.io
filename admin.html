@@ -8,7 +8,7 @@
   <title>Quản lý khách mời</title>
   <meta name="theme-color" content="#f7f1e8">
   <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png">
-  <link rel="stylesheet" href="css/admin.css?v=wish-action-row">
+  <link rel="stylesheet" href="css/admin.css?v=photo-selection">
 </head>
 <body>
 <main class="admin">
@@ -43,6 +43,12 @@
       <button id="logout" class="btn" type="button">Đăng xuất</button>
     </div>
 
+    <nav class="admin-sections" aria-label="Mục quản lý">
+      <a class="btn small" id="guest-section-link" href="#khach-moi">Khách mời</a>
+      <a class="btn small" id="photo-section-link" href="#chon-anh">Chọn ảnh</a>
+    </nav>
+
+    <div id="guest-panel">
     <p id="sync-status" class="sync-status"></p>
 
     <div class="seg" id="sideSeg" role="group" aria-label="Lọc theo bên">
@@ -82,6 +88,19 @@
       <ul id="wishAdmin" class="wish-list"></ul>
       <p id="wishEmpty" class="empty" hidden>Chưa có lời chúc nào.</p>
     </div>
+    </div>
+
+    <section id="photo-selection" aria-labelledby="photo-selection-title" hidden>
+      <div class="photo-picker-bar">
+        <h2 id="photo-selection-title">Chọn ảnh cưới</h2>
+        <p id="photo-selection-count" role="status">Đang tải ảnh…</p>
+        <button class="btn small" id="photo-copy" type="button" disabled>Sao chép danh sách</button>
+        <button class="btn small solid" id="photo-save" type="button" disabled>Lưu lên thiệp</button>
+        <p id="photo-selection-status" role="status"></p>
+        <label id="photo-export-label" hidden>Danh sách đã chọn <textarea id="photo-export" rows="3" readonly></textarea></label>
+      </div>
+      <div class="photo-picker-grid" id="photo-picker-grid"></div>
+    </section>
   </section>
 
   <p id="msg" class="msg" role="status" aria-live="polite"></p>
@@ -94,6 +113,10 @@
     <button id="delete-confirm" class="btn solid" type="button">Xóa</button>
   </div>
 </dialog>
-<script src="js/admin.js?v=wish-action-row"></script>
+<dialog id="photo-picker-preview" class="photo-picker-preview" aria-label="Xem ảnh cưới">
+  <button type="button" id="photo-picker-close" class="btn small" autofocus>Đóng ảnh</button>
+  <img id="photo-picker-image" alt="">
+</dialog>
+<script src="js/admin.js?v=photo-selection"></script>
 </body>
 </html>

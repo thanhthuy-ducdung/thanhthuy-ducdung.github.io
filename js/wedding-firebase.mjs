@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {
-  collection, deleteDoc, doc, getFirestore, limit, onSnapshot,
+  collection, deleteDoc, doc, getDoc, getFirestore, limit, onSnapshot,
   orderBy, query, serverTimestamp, setDoc, updateDoc, where,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
@@ -11,6 +11,15 @@ const app = initializeApp({
   appId: '1:1082961619399:web:23632763fda30c9eced1e2',
 });
 const db = getFirestore(app);
+
+export async function loadAlbum() {
+  const snapshot = await getDoc(doc(db, 'site', 'album'));
+  return snapshot.data();
+}
+
+export function saveAlbum(selection) {
+  return setDoc(doc(db, 'site', 'album'), selection);
+}
 
 function records(snapshot) {
   return snapshot.docs.map((entry) => {

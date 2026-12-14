@@ -9,6 +9,7 @@
   let session;
   let store;
   let auth;
+  let photoSelection;
   let rsvps = [];
   let wishes = [];
   let stopSync = () => {};
@@ -45,6 +46,7 @@
 
   function logout(message) {
     session = null;
+    if ($('#photo-picker-preview').open) $('#photo-picker-preview').close();
     stopSync();
     $('#refresh').disabled = false;
     $('#sync-status').textContent = '';
@@ -332,8 +334,24 @@
   }
 
   // ----- start -----------------------------------------------------------
+  function routePanel() {
+    if (!session) return;
+    const choosingPhotos = ['#chon-anh', new URL('#chọn-anh', location.href).hash].includes(location.hash);
+    $('#guest-panel').hidden = choosingPhotos;
+    $('#photo-selection').hidden = !choosingPhotos;
+    $('#guest-section-link').toggleAttribute('aria-current', !choosingPhotos);
+    $('#photo-section-link').toggleAttribute('aria-current', choosingPhotos);
+    if (choosingPhotos && !photoSelection) {
+      photoSelection = import('./admin-photos.mjs').then(({ initPhotoSelection }) => initPhotoSelection()).catch(() => {
+        photoSelection = null;
+        $('#photo-selection-count').textContent = 'Chưa tải được bộ ảnh. Bạn thử tải lại trang nhé.';
+      });
+    }
+  }
+
   function enterPanel() {
     show('panel');
+    routePanel();
     renderAll();
     startSync();
   }
@@ -361,6 +379,7 @@
     $('#delete-confirm').addEventListener('click', () => $('#delete-dialog').close('delete'));
     $('#logout').addEventListener('click', () => auth.signOut().then(() => say('Đã đăng xuất.', true)).catch(() => say('Chưa đăng xuất được.', false)));
     $('#refresh').addEventListener('click', startSync);
+    window.addEventListener('hashchange', routePanel);
     new ResizeObserver(updateWishPreviews).observe($('#wishAdmin'));
     $('#q').addEventListener('input', renderRsvps);
     document.querySelectorAll('#sideSeg .seg__btn').forEach((btn) => btn.addEventListener('click', () => {

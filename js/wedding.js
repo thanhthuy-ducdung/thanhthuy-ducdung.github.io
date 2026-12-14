@@ -1,4 +1,13 @@
 (() => {
+  const photoSelectionHash = new URL('#chọn-anh', location.href).hash.toLowerCase();
+  function openPhotoSelection() {
+    if (![photoSelectionHash, '#chon-anh'].includes(location.hash.toLowerCase())) return false;
+    location.replace('/admin#chon-anh');
+    return true;
+  }
+  if (openPhotoSelection()) return;
+  window.addEventListener('hashchange', openPhotoSelection);
+
   const config = window.WEDDING_CONFIG || {};
   const byId = (id) => document.getElementById(id);
   const search = new URLSearchParams(location.search);
@@ -136,7 +145,7 @@
     full: anchor.getAttribute('href'), thumb: anchor.querySelector('img').getAttribute('src'), alt: anchor.querySelector('img').alt,
   }));
   const additionalPhotos = [5397, 5500, 5605, 5719, 5870, 6030, 6137, 6343, 6528, 6701, 6773, 7146];
-  const photos = initialPhotos.concat(additionalPhotos.map((id) => {
+  let photos = initialPhotos.concat(additionalPhotos.map((id) => {
     const isOutdoor = id <= 6286;
     const full = `${assetPrefix}assets/photos/${id}.webp${isOutdoor ? '?v=hd' : ''}`;
     const thumb = isOutdoor ? full : `${assetPrefix}assets/thumbs/${id}.webp`;
@@ -148,6 +157,7 @@
   let photoIndex = 0;
   let opener;
   let swipeStart;
+  let albumExpanded = false;
 
   function showPhoto(index) {
     photoIndex = (index + photos.length) % photos.length;
@@ -183,8 +193,8 @@
     swipeStart = undefined;
   }, { passive: true });
   more.hidden = photos.length <= initialPhotos.length;
-  more.addEventListener('click', () => {
-    const entries = photos.slice(initialPhotos.length).map((photo) => {
+  function albumEntries(entries) {
+    return entries.map((photo) => {
       const anchor = document.createElement('a');
       const image = document.createElement('img');
       anchor.href = photo.full;
@@ -195,13 +205,42 @@
       anchor.append(image);
       return anchor;
     });
+  }
+  more.addEventListener('click', () => {
+    const entries = albumEntries(photos.slice(initialPhotos.length));
+    albumExpanded = true;
     grid.append(...entries);
     more.hidden = true;
     entries[0]?.focus({ preventScroll: true });
   });
 
-  const dataStore = import(new URL(`${assetPrefix}js/wedding-firebase.mjs?v=wish-side-tags`, document.baseURI).href);
+  const dataStore = import(new URL(`${assetPrefix}js/wedding-firebase.mjs?v=photo-selection`, document.baseURI).href);
   dataStore.catch(() => {});
+  dataStore.then((store) => store.loadAlbum()).then(async (album) => {
+    if (!album) return;
+    const { fullPhoto, defaultAlbum, validAlbum } = await import(new URL(`${assetPrefix}js/wedding-album.mjs`, document.baseURI).href);
+    if (!validAlbum(album)) return;
+    const cover = document.querySelector('.cover-photo picture');
+    if (album.cover !== defaultAlbum.cover) {
+      const thumb = `${assetPrefix}assets/thumbs/${album.cover}.webp`;
+      document.querySelector('.envelope-photo').src = thumb;
+      cover.querySelector('source').srcset = fullPhoto(album.cover, assetPrefix);
+      cover.querySelector('img').src = fullPhoto(album.cover, assetPrefix);
+      cover.querySelector('img').alt = 'Thanh Thúy và Đức Dũng trong ảnh cưới';
+    }
+    const currentPhoto = lightbox.open && photos[photoIndex].full;
+    const originalPhotos = new Map(photos.map((photo) => [photo.full, photo]));
+    photos = album.photos.map((id) => {
+      const full = fullPhoto(id, assetPrefix);
+      return originalPhotos.get(full) || { full, thumb: `${assetPrefix}assets/thumbs/${id}.webp`, alt: 'Ảnh cưới Thanh Thúy và Đức Dũng' };
+    });
+    grid.replaceChildren(...albumEntries(albumExpanded ? photos : photos.slice(0, initialPhotos.length)));
+    if (currentPhoto) {
+      const index = photos.findIndex((photo) => photo.full === currentPhoto);
+      if (index === -1) lightbox.close();
+      else showPhoto(index);
+    }
+  }).catch(() => { /* the original album is available offline */ });
 
   function handleForm(form, table, buildRow, confirmation) {
     const storageKey = `wedding-draft-${table}${table === 'wishes' || requestedTab !== -1 ? '-' + initialSide : ''}`;
