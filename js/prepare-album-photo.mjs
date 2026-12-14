@@ -24,9 +24,10 @@ export async function prepareAlbumPhoto(file) {
     }
     const full = await encode(1800, 819200);
     const thumb = await encode(320, 32768);
-    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', full));
+    const original = new Uint8Array(await file.arrayBuffer());
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', original));
     const id = `upload-${Array.from(hash, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
-    return { id, full, thumb };
+    return { id, full, thumb, original, type: file.type };
   } finally {
     URL.revokeObjectURL(source);
   }

@@ -221,12 +221,12 @@
     entries[0]?.focus({ preventScroll: true });
   });
 
-  const dataStore = import(new URL(`${assetPrefix}js/wedding-firebase.mjs?v=photo-upload`, document.baseURI).href);
+  const dataStore = import(new URL(`${assetPrefix}js/wedding-firebase.mjs?v=total-30`, document.baseURI).href);
   dataStore.catch(() => {});
   dataStore.then(async (store) => {
     const album = await store.loadAlbum();
     if (!album) return;
-    const { fullPhoto, defaultAlbum, isUploadedPhoto, validAlbum } = await import(new URL(`${assetPrefix}js/wedding-album.mjs?v=album-30`, document.baseURI).href);
+    const { fullPhoto, defaultAlbum, isUploadedPhoto, validAlbum } = await import(new URL(`${assetPrefix}js/wedding-album.mjs?v=total-30`, document.baseURI).href);
     if (!validAlbum(album)) return;
     const cover = document.querySelector('.cover-photo picture');
     if (album.cover !== defaultAlbum.cover) {
@@ -237,13 +237,14 @@
       cover.querySelector('img').src = full;
       cover.querySelector('img').alt = 'Thanh Thúy và Đức Dũng trong ảnh cưới';
     }
-    const currentPhoto = lightbox.open && (photos[photoIndex].href || photos[photoIndex].full);
+    const activePhoto = lightbox.open && photos[photoIndex];
+    const currentPhoto = activePhoto && (activePhoto.href || activePhoto.full);
     const originalPhotos = new Map(photos.map((photo) => [photo.full, photo]));
     photos = await Promise.all(album.photos.map(async (id) => {
       if (isUploadedPhoto(id)) {
         let full;
         return { href: `#${id}`, thumb: await store.readUploadedPhoto(id, true), alt: 'Ảnh cưới Thanh Thúy và Đức Dũng',
-          loadFull: () => full || (full = store.readUploadedPhoto(id).catch((error) => { full = undefined; throw error; })) };
+          loadFull: () => full || (full = store.readOriginalPhoto(id).catch((error) => { full = undefined; throw error; })) };
       }
       const full = fullPhoto(id, assetPrefix);
       return originalPhotos.get(full) || { full, thumb: `${assetPrefix}assets/thumbs/${id}.webp`, alt: 'Ảnh cưới Thanh Thúy và Đức Dũng' };

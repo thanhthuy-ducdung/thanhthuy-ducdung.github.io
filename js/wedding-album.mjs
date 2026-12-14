@@ -12,7 +12,8 @@ export const defaultAlbum = {
     5870, 6030, 6137, 6343, 6528, 6701, 6773, 7146],
 };
 
-export const maxAlbumPhotos = 30;
+export const maxWeddingPhotos = 30;
+export const maxAlbumPhotos = maxWeddingPhotos - 1;
 
 export function isUploadedPhoto(id) {
   return typeof id === 'string' && /^upload-[0-9a-f]{64}$/.test(id);

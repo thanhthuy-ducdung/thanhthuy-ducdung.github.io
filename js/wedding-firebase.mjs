@@ -37,8 +37,37 @@ export async function listUploadedPhotos() {
   return snapshot.docs.map((entry) => ({ id: entry.id, thumb: photoDataUrl(entry.get('image')) }));
 }
 
-export function uploadAlbumPhoto(id, thumb, full) {
+export async function readOriginalPhoto(id) {
+  const reference = doc(db, 'albumOriginals', id);
+  const metadata = await getDoc(reference);
+  if (!metadata.exists()) return readUploadedPhoto(id);
+  const { chunks, type } = metadata.data();
+  const parts = Array.from({ length: chunks }, (_, index) => index);
+  const arrays = [];
+  for (let start = 0; start < parts.length; start += 5) {
+    const group = await Promise.all(parts.slice(start, start + 5).map(async (part) => {
+      const snapshot = await getDoc(doc(reference, 'parts', String(part)));
+      return snapshot.get('data').toUint8Array();
+    }));
+    arrays.push(...group);
+  }
+  return URL.createObjectURL(new Blob(arrays, { type }));
+}
+
+export async function uploadAlbumPhoto({ id, thumb, full, original, type }) {
+  const chunkSize = 716800;
+  const chunks = Math.ceil(original.length / chunkSize);
+  const reference = doc(db, 'albumOriginals', id);
+  for (let start = 0; start < chunks; start += 5) {
+    const parts = writeBatch(db);
+    for (let index = start; index < Math.min(start + 5, chunks); index += 1) {
+      const data = Bytes.fromUint8Array(original.subarray(index * chunkSize, (index + 1) * chunkSize));
+      parts.set(doc(reference, 'parts', String(index)), { data });
+    }
+    await parts.commit();
+  }
   const batch = writeBatch(db);
+  batch.set(reference, { chunks, type });
   batch.set(doc(db, 'albumUploads', id), { image: Bytes.fromUint8Array(thumb), created_at: serverTimestamp() });
   batch.set(doc(db, 'albumUploadImages', id), { image: Bytes.fromUint8Array(full) });
   return batch.commit();

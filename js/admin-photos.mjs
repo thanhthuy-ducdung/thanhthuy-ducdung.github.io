@@ -1,6 +1,6 @@
-import { defaultAlbum, fullPhoto, isUploadedPhoto, maxAlbumPhotos, photoIds, validAlbum } from './wedding-album.mjs?v=album-30';
-import { listUploadedPhotos, loadAlbum, readUploadedPhoto, saveAlbum, uploadAlbumPhoto } from './wedding-firebase.mjs?v=photo-upload';
-import { prepareAlbumPhoto } from './prepare-album-photo.mjs';
+import { defaultAlbum, fullPhoto, isUploadedPhoto, maxAlbumPhotos, maxWeddingPhotos, photoIds, validAlbum } from './wedding-album.mjs?v=total-30';
+import { listUploadedPhotos, loadAlbum, readOriginalPhoto, saveAlbum, uploadAlbumPhoto } from './wedding-firebase.mjs?v=total-30';
+import { prepareAlbumPhoto } from './prepare-album-photo.mjs?v=original';
 
 const draftKey = 'wedding-album-draft';
 
@@ -82,7 +82,7 @@ export async function initPhotoSelection() {
       if (dialog.open || preview.disabled) return;
       preview.disabled = true;
       try {
-        largeImage.src = isUploadedPhoto(id) ? await readUploadedPhoto(id) : fullPhoto(id);
+        largeImage.src = isUploadedPhoto(id) ? await readOriginalPhoto(id) : fullPhoto(id);
         largeImage.alt = image.alt;
         if (!byId('panel').hidden && !byId('photo-selection').hidden) dialog.showModal();
       } catch {
@@ -142,8 +142,8 @@ export async function initPhotoSelection() {
       uploadStatus.textContent = 'Chưa có ảnh JPG, PNG hoặc WebP trong phần đã chọn.';
       return;
     }
-    if (selectedFiles.length > maxAlbumPhotos) {
-      uploadStatus.textContent = `Bạn đã chọn ${selectedFiles.length} ảnh. Mỗi lần tải tối đa ${maxAlbumPhotos} ảnh.`;
+    if (selectedFiles.length > maxWeddingPhotos) {
+      uploadStatus.textContent = `Bạn đã chọn ${selectedFiles.length} ảnh. Mỗi lần tải tối đa ${maxWeddingPhotos} ảnh.`;
       return;
     }
     uploading = true;
@@ -159,7 +159,7 @@ export async function initPhotoSelection() {
           duplicates += 1;
           continue;
         }
-        await uploadAlbumPhoto(photo.id, photo.thumb, photo.full);
+        await uploadAlbumPhoto(photo);
         knownPhotos.add(photo.id);
         const thumbUrl = URL.createObjectURL(new Blob([photo.thumb], { type: 'image/webp' }));
         appendPhoto(photo.id, thumbUrl, true);
@@ -181,7 +181,10 @@ export async function initPhotoSelection() {
   });
 
   byId('photo-picker-close').addEventListener('click', () => dialog.close());
-  dialog.addEventListener('close', () => largeImage.removeAttribute('src'));
+  dialog.addEventListener('close', () => {
+    if (largeImage.src.startsWith('blob:')) URL.revokeObjectURL(largeImage.src);
+    largeImage.removeAttribute('src');
+  });
   copy.addEventListener('click', async () => {
     const value = `Ảnh bìa: ${cover}\nAlbum (${photos.size} ảnh): ${[...photos].join(', ')}`;
     try {

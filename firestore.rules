@@ -28,7 +28,7 @@ service cloud.firestore {
         && (request.resource.data.cover in allowedPhotos()
           || (request.resource.data.cover is string && request.resource.data.cover.matches('upload-[0-9a-f]{64}')))
         && request.resource.data.photos is list
-        && request.resource.data.photos.size() <= 30
+        && request.resource.data.photos.size() <= 29
         && request.resource.data.photos.toSet().size() == request.resource.data.photos.size()
         && !(request.resource.data.cover in request.resource.data.photos);
     }
@@ -49,6 +49,21 @@ service cloud.firestore {
       allow create, update: if admin() && id.matches('upload-[0-9a-f]{64}')
         && request.resource.data.keys().hasOnly(['image'])
         && request.resource.data.image is bytes && request.resource.data.image.size() <= 819200;
+    }
+    match /albumOriginals/{id} {
+      allow get: if admin() || albumUsesPhoto(id);
+      allow create, update: if admin() && id.matches('upload-[0-9a-f]{64}')
+        && request.resource.data.keys().hasOnly(['chunks', 'type'])
+        && request.resource.data.chunks is int && request.resource.data.chunks > 0
+        && request.resource.data.chunks <= 45
+        && request.resource.data.type in ['image/jpeg', 'image/png', 'image/webp'];
+      match /parts/{part} {
+        allow get: if admin() || albumUsesPhoto(id);
+        allow create, update: if admin() && id.matches('upload-[0-9a-f]{64}')
+          && part.matches('([0-9]|[1-3][0-9]|4[0-4])')
+          && request.resource.data.keys().hasOnly(['data'])
+          && request.resource.data.data is bytes && request.resource.data.data.size() <= 716800;
+      }
     }
     match /wishes/{id} {
       allow read: if admin() || resource.data.approved == true;
