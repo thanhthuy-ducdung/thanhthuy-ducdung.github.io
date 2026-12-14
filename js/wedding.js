@@ -210,28 +210,72 @@
   };
 
   function handleForm(form, table, buildRow, confirmation) {
+    const storageKey = `wedding-draft-${table}`;
+    const status = form.querySelector('.form-status');
+    const button = form.querySelector('[type="submit"]');
+    const download = form.querySelector('.form-backup');
+    let draft;
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      if (saved?.fields && saved?.row && saved.kind === table) {
+        draft = saved;
+        for (const [name, value] of Object.entries(draft.fields)) {
+          const field = form.elements.namedItem(name);
+          if (field) field.value = value;
+        }
+        if (form === rsvp) syncGuests();
+        download.hidden = false;
+        status.textContent = 'Phản hồi lần trước đã được lưu trên thiết bị này. Bạn có thể gửi lại hoặc tải bản sao.';
+      }
+    } catch { /* storage may be blocked in some browsers */ }
+
+    download.addEventListener('click', () => {
+      if (!draft) return;
+      const file = new Blob([JSON.stringify(draft, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(file);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = table === 'wishes' ? 'loi-chuc-cuoi.json' : 'xac-nhan-tham-du.json';
+      document.body.append(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (button.disabled) return;
       const values = new FormData(form);
-      const status = form.querySelector('.form-status');
-      const button = form.querySelector('[type="submit"]');
       const row = buildRow(values);
       if (values.get('website')) return;
       if (!row.name || (table === 'wishes' && !row.message)) {
         status.textContent = 'Bạn vui lòng điền đầy đủ nội dung nhé.';
         return;
       }
-      if (!databaseUrl || !databaseKey) {
-        status.textContent = 'Thiệp chưa kết nối để nhận phản hồi. Bạn thử lại sau nhé.';
-        return;
-      }
+      const fields = Object.fromEntries(values);
+      delete fields.website;
+      if (form === rsvp && !('guests' in fields)) fields.guests = form.elements.guests.value;
+      draft = { kind: table, savedAt: new Date().toISOString(), fields, row };
+      let savedLocally = false;
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(draft));
+        savedLocally = true;
+      } catch { /* the file download is still available */ }
+      download.hidden = false;
       button.disabled = true;
       status.textContent = 'Đang gửi…';
       try {
+        if (!databaseUrl || !databaseKey) throw new Error('Database unavailable');
         const response = await fetch(`${databaseUrl}/rest/v1/${table}`, {
           method: 'POST', headers: { ...headers(), Prefer: 'return=minimal' }, body: JSON.stringify(row),
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        try {
+          if (localStorage.getItem(storageKey) === JSON.stringify(draft)) localStorage.removeItem(storageKey);
+        } catch { /* delivery succeeded even if storage is unavailable */ }
+        draft = undefined;
+        download.hidden = true;
         form.reset();
         if (form === rsvp) { rsvp.elements.side.value = values.get('side'); syncGuests(); }
         status.textContent = confirmation;
@@ -247,7 +291,9 @@
           wall.scrollIntoView({ block: 'start', behavior: reducedMotion.matches ? 'instant' : 'smooth' });
         }
       } catch {
-        status.textContent = 'Gửi chưa thành công. Bạn thử lại giúp mình nhé.';
+        status.textContent = savedLocally
+          ? 'Chưa gửi được. Bản sao đã lưu trên thiết bị này. Bạn có thể gửi lại hoặc tải bản sao.'
+          : 'Chưa gửi được. Hãy tải bản sao để giữ thông tin trước khi đóng trang.';
       } finally {
         button.disabled = false;
       }
