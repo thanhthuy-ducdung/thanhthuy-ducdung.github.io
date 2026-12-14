@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
 const template = await readFile(new URL('index.html', root), 'utf8');
-const invitations = { nhatrai: 'Lễ Thành Hôn', nhagai: 'Lễ Vu Quy', 'thiep-nhatrai': 'Lễ Thành Hôn' };
+const invitations = { nhatrai: 'Lễ Thành Hôn', nhagai: 'Lễ Vu Quy', 'thiep-nhatrai': 'Lễ Thành Hôn', 'thiep-nhagai': 'Lễ Vu Quy' };
 
 for (const [slug, title] of Object.entries(invitations)) {
   const path = new URL(slug + '/', root);
