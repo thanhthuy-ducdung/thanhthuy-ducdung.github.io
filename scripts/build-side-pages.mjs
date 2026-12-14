@@ -1,0 +1,17 @@
+// Run after changing index.html to refresh the two GitHub Pages entry points.
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+
+const root = new URL('../', import.meta.url);
+const template = await readFile(new URL('index.html', root), 'utf8');
+const invitations = { nhatrai: 'Lễ Thành Hôn', nhagai: 'Lễ Vu Quy' };
+
+for (const [slug, title] of Object.entries(invitations)) {
+  const path = new URL(slug + '/', root);
+  const html = template
+    .replace(/\b(href|src|srcset)="((?:assets|css|js|lich)\/|config\.js)/g, '$1="../$2')
+    .replace('<title>', '<title>' + title + ' · ')
+    .replace('property="og:title" content="', 'property="og:title" content="' + title + ' · ');
+
+  await mkdir(path, { recursive: true });
+  await writeFile(new URL('index.html', path), html);
+}

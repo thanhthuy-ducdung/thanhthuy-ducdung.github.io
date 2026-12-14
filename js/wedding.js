@@ -3,7 +3,11 @@
   const byId = (id) => document.getElementById(id);
   const search = new URLSearchParams(location.search);
   const sides = ['bride', 'groom'];
-  const requestedTab = sides.indexOf(search.get('side'));
+  const sidePaths = { bride: 'nhagai', groom: 'nhatrai' };
+  const slug = location.pathname.split('/').filter(Boolean).at(-1);
+  const pathSide = sides.find((side) => sidePaths[side] === slug);
+  const requestedTab = sides.indexOf(pathSide || search.get('side'));
+  const assetPrefix = pathSide ? '../' : '';
   const labels = { bride: 'Nhà gái', groom: 'Nhà trai' };
   const tabs = sides.map((side) => byId(`tab-${side}`));
   const rsvp = byId('rsvp-form');
@@ -12,7 +16,7 @@
   const opening = byId('opening');
   const openEnvelope = byId('open-envelope');
   const audio = byId('wedding-music');
-  const tracks = [].concat(config.music || []).filter(Boolean);
+  const tracks = [].concat(config.music || []).filter(Boolean).map((path) => new URL(path, new URL(assetPrefix || './', location.href)).href);
   let trackIndex = 0;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -65,7 +69,12 @@
     rsvp.elements.side.value = side;
     if (updateUrl) {
       const url = new URL(location.href);
-      url.searchParams.set('side', side);
+      if (pathSide) {
+        url.pathname = new URL(`../${sidePaths[side]}/`, url).pathname;
+        url.searchParams.delete('side');
+      } else {
+        url.searchParams.set('side', side);
+      }
       try { history.replaceState(null, '', url); } catch { /* local file view */ }
     }
   }
@@ -133,8 +142,8 @@
   const seen = new Set(initialPhotos.map((photo) => photo.full));
   const photos = initialPhotos.concat(allIds.map((id) => {
     const isOutdoor = id <= 6286;
-    const full = `assets/photos/${id}.webp${isOutdoor ? '?v=hd' : ''}`;
-    const thumb = isOutdoor ? full : `assets/thumbs/${id}.webp`;
+    const full = `${assetPrefix}assets/photos/${id}.webp${isOutdoor ? '?v=hd' : ''}`;
+    const thumb = isOutdoor ? full : `${assetPrefix}assets/thumbs/${id}.webp`;
     return { full, thumb, alt: 'Ảnh cưới Thanh Thúy và Đức Dũng' };
   }).filter((photo) => !seen.has(photo.full)));
   const lightbox = byId('lightbox');
