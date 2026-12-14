@@ -231,7 +231,7 @@
       const message = el('p', 'wish__text', w.message);
       message.id = `admin-wish-message-${w.id}`;
       const actions = el('div', 'wish__actions');
-      const preview = el('button', 'btn small wish__preview');
+      const preview = el('button', 'wish__preview');
       preview.type = 'button';
       preview.setAttribute('aria-controls', message.id);
       preview.hidden = true;
@@ -254,8 +254,8 @@
       const del = el('button', 'btn small danger', 'Xóa');
       del.type = 'button';
       del.addEventListener('click', () => removeWish(w));
-      actions.append(preview, toggle, del);
-      li.append(top, message, actions);
+      actions.append(toggle, del);
+      li.append(top, message, preview, actions);
       list.append(li);
     });
     $('#wishEmpty').hidden = visibleWishes.length > 0;

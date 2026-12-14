@@ -120,6 +120,8 @@ tr.group.no td { background: #f4e6e4; color: var(--no); }
 .wish__state { margin-left: auto; font-size: .85rem; }
 .wish__text { margin: 0 0 10px; white-space: pre-wrap; word-break: break-word; }
 .wish__text--collapsed { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.6; max-height: 3.2em; overflow: hidden; }
+.wish__text:has(+ .wish__preview:not([hidden])) { margin-bottom: 0; }
+.wish__preview { min-height: 44px; padding: 0; border: 0; background: none; color: var(--wine); font-weight: 650; text-decoration: underline; text-underline-offset: .22em; cursor: pointer; }
 .wish__actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .wish__side-tag { display: inline-block; border-radius: 999px; padding: .12rem .55rem; background: var(--wash); color: var(--wine-deep); font-size: .78rem; font-weight: 600; white-space: nowrap; }
 .wish__side-tag[data-side="Nhà trai"] { background: #1d4ed8; color: #fff; }
