@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'">
   <title>Quản lý khách mời</title>
   <meta name="theme-color" content="#f7f1e8">
   <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png">
@@ -21,7 +21,7 @@
   <!-- Database not connected yet -->
   <section id="setup" class="card" hidden>
     <h2>Chưa nối cơ sở dữ liệu</h2>
-    <p>Mở file <b>config.js</b>, điền <b>supabase.url</b> và <b>supabase.anonKey</b> theo file hướng dẫn, rồi tải lại trang này.</p>
+    <p>Chưa kết nối được Firebase. Bạn thử tải lại trang nhé.</p>
   </section>
 
   <!-- Login -->
@@ -94,7 +94,6 @@
     <button id="delete-confirm" class="btn solid" type="button">Xóa</button>
   </div>
 </dialog>
-<script src="config.js"></script>
-<script src="js/admin.js?v=delete-dialog"></script>
+<script src="js/admin.js?v=firestore"></script>
 </body>
 </html>

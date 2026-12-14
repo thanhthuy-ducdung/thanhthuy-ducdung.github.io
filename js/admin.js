@@ -3,14 +3,12 @@
 (function () {
   'use strict';
 
-  const CFG = window.WEDDING_CONFIG || {};
-  const SBC = CFG.supabase || {};
-  const SB = SBC.url && SBC.anonKey ? { url: SBC.url.replace(/\/+$/, ''), key: SBC.anonKey } : null;
-  const SESSION_KEY = 'wedding-admin-session';
   const refreshMinutes = 10;
   const $ = (sel, root = document) => root.querySelector(sel);
 
-  let session = readSession();     // { token, email, exp }
+  let session;
+  let store;
+  let auth;
   let rsvps = [];
   let wishes = [];
   let timer = null;
@@ -38,31 +36,6 @@
     return isNaN(d) ? '' : d.toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   }
 
-  function readSession() {
-    try {
-      const s = JSON.parse(sessionStorage.getItem(SESSION_KEY));
-      return s && s.token && s.exp > Date.now() ? s : null;
-    } catch (e) { return null; }
-  }
-
-  function saveSession(s) {
-    session = s;
-    try {
-      if (s) sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)); else sessionStorage.removeItem(SESSION_KEY);
-    } catch (e) { /* private mode */ }
-  }
-
-  // Calls the database with the signed-in user's token. A 401 means the session ended.
-  async function api(path, opts = {}) {
-    const res = await fetch(`${SB.url}${path}`, {
-      ...opts,
-      headers: { apikey: SB.key, Authorization: `Bearer ${session.token}`, 'Content-Type': 'application/json', ...(opts.headers || {}) },
-    });
-    if (res.status === 401) { logout('Phiên đăng nhập đã hết, bạn đăng nhập lại nhé.'); throw new Error('401'); }
-    if (!res.ok) throw new Error(`Lỗi ${res.status}`);
-    return res;
-  }
-
   // ----- screens ---------------------------------------------------------
   function show(which) {
     $('#setup').hidden = which !== 'setup';
@@ -71,19 +44,8 @@
     $('.admin').classList.toggle('is-centered', which !== 'panel');
   }
 
-  async function login(email, password) {
-    const res = await fetch(`${SB.url}/auth/v1/token?grant_type=password`, {
-      method: 'POST',
-      headers: { apikey: SB.key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-    if (!res.ok) throw new Error('Email hoặc mật khẩu chưa đúng.');
-    const data = await res.json();
-    saveSession({ token: data.access_token, email: email, exp: Date.now() + (data.expires_in || 3600) * 1000 - 30000 });
-  }
-
   function logout(message) {
-    saveSession(null);
+    session = null;
     clearInterval(timer);
     pendingLoad = null;
     $('#refresh').disabled = false;
@@ -104,10 +66,9 @@
     const status = $('#sync-status');
     refresh.disabled = true;
     status.textContent = 'Đang cập nhật…';
-    const noCache = { cache: 'no-store' };
     pendingLoad = Promise.all([
-      api('/rest/v1/rsvps?select=*&order=created_at.desc', noCache).then((response) => response.json()),
-      api('/rest/v1/wishes?select=*&order=created_at.desc', noCache).then((response) => response.json()),
+      store.listResponses('rsvps'),
+      store.listResponses('wishes'),
     ]).then(([nextRsvps, nextWishes]) => {
       if (session !== activeSession) return;
       const changed = JSON.stringify(rsvps) !== JSON.stringify(nextRsvps)
@@ -278,33 +239,26 @@
 
   async function removeRsvp(r) {
     if (!(await confirmDeletion('Xóa xác nhận', r.name))) return;
-    try { await api(`/rest/v1/rsvps?id=eq.${encodeURIComponent(r.id)}`, { method: 'DELETE' }); await loadAll(); } catch (e) { /* shown by api() */ }
+    await changeResponse(() => store.deleteResponse('rsvps', r.id), 'Đã xóa xác nhận.');
   }
 
-  async function setApproved(w, value) {
-    try {
-      await api(`/rest/v1/wishes?id=eq.${encodeURIComponent(w.id)}`, { method: 'PATCH', body: JSON.stringify({ approved: value }), headers: { Prefer: 'return=minimal' } });
-      await loadAll();
-    } catch (e) { /* shown by api() */ }
+  function setApproved(w, value) {
+    return changeResponse(() => store.setWishApproved(w.id, value), value ? 'Đã hiện lại lời chúc.' : 'Đã ẩn lời chúc.');
   }
 
   async function removeWish(w) {
     if (!(await confirmDeletion('Xóa lời chúc', w.name))) return;
+    await changeResponse(() => store.deleteResponse('wishes', w.id), 'Đã xóa lời chúc khỏi thiệp.');
+  }
+
+  async function changeResponse(change, message) {
     try {
-      const response = await api(`/rest/v1/wishes?id=eq.${encodeURIComponent(w.id)}&select=id`, {
-        method: 'DELETE', headers: { Prefer: 'return=representation' },
-      });
-      const removed = await response.json();
-      if (!removed.some((row) => String(row.id) === String(w.id))) {
-        say('Không xóa được lời chúc. Bạn kiểm tra lại quyền quản trị nhé.', false);
-        return;
-      }
-      wishes = wishes.filter((wish) => wish.id !== w.id);
-      renderSeg();
-      renderWishes();
-      say('Đã xóa lời chúc khỏi thiệp.', true);
-    } catch (error) {
-      if (error.message !== '401') say('Xóa chưa thành công. Bạn thử lại nhé.', false);
+      await change();
+      if (pendingLoad) await pendingLoad;
+      await loadAll();
+      say(message, true);
+    } catch {
+      say('Chưa cập nhật được. Bạn thử lại nhé.', false);
     }
   }
 
@@ -338,22 +292,28 @@
     timer = setInterval(() => { if (!document.hidden) loadAll(); }, refreshMinutes * 60_000);
   }
 
-  function init() {
-    if (!SB) { show('setup'); return; }
+  async function init() {
+    try {
+      store = await import('./wedding-firebase.mjs');
+      auth = await store.adminAuth();
+    } catch {
+      show('setup');
+      return;
+    }
     $('#loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       say('Đang đăng nhập...', true);
       try {
-        await login($('#email').value.trim(), $('#password').value);
+        await auth.signIn($('#email').value.trim(), $('#password').value);
+        $('#password').value = '';
         say('');
-        enterPanel();
       } catch (err) {
-        say(err.message || 'Không đăng nhập được.', false);
+        say('Không đăng nhập được. Kiểm tra email và mật khẩu rồi thử lại nhé.', false);
       }
     });
     $('#delete-cancel').addEventListener('click', () => $('#delete-dialog').close('cancel'));
     $('#delete-confirm').addEventListener('click', () => $('#delete-dialog').close('delete'));
-    $('#logout').addEventListener('click', () => logout('Đã đăng xuất.'));
+    $('#logout').addEventListener('click', () => auth.signOut().then(() => say('Đã đăng xuất.', true)).catch(() => say('Chưa đăng xuất được.', false)));
     $('#refresh').addEventListener('click', loadAll);
     $('#q').addEventListener('input', renderRsvps);
     document.querySelectorAll('#sideSeg .seg__btn').forEach((btn) => btn.addEventListener('click', () => {
@@ -378,7 +338,14 @@
       $('#stats').hidden = activeTab !== 'rsvp';
       renderSeg();
     }));
-    if (session) enterPanel(); else show('login');
+    auth.onChange((user) => {
+      if (!user || user.email !== 'admin@admin.com') {
+        logout(user ? 'Tài khoản này không có quyền quản trị.' : '');
+        return;
+      }
+      session = user;
+      enterPanel();
+    });
   }
 
   init();
