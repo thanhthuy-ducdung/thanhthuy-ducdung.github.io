@@ -231,7 +231,7 @@
       const message = el('p', 'wish__text', w.message);
       message.id = `admin-wish-message-${w.id}`;
       const actions = el('div', 'wish__actions');
-      const preview = el('button', 'wish__preview');
+      const preview = el('button', 'wish__link wish__preview');
       preview.type = 'button';
       preview.setAttribute('aria-controls', message.id);
       preview.hidden = true;
@@ -248,10 +248,10 @@
         updateWishPreviews();
       });
       updatePreview();
-      const toggle = el('button', 'btn small', w.approved ? 'Ẩn' : 'Hiện lại');
+      const toggle = el('button', 'wish__link', w.approved ? 'Ẩn' : 'Hiện lại');
       toggle.type = 'button';
       toggle.addEventListener('click', () => setApproved(w, !w.approved));
-      const del = el('button', 'btn small danger', 'Xóa');
+      const del = el('button', 'wish__link wish__link--danger', 'Xóa');
       del.type = 'button';
       del.addEventListener('click', () => removeWish(w));
       actions.append(toggle, del);
