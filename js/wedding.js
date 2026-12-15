@@ -221,30 +221,36 @@
   const fallbackTiles = [...grid.children, ...albumEntries(photos.slice(initialPhotos.length))];
   let albumTiles = fallbackTiles;
 
-  function visiblePhotoCount() {
-    const columns = mobileAlbum.matches ? 2 : 3;
-    const limit = mobileAlbum.matches ? 21 : 20;
-    const available = Math.min(limit, albumTiles.length);
+  function visiblePhotoCount(expanded = albumExpanded) {
+    if (mobileAlbum.matches) return expanded ? albumTiles.length : Math.min(21, albumTiles.length);
+    const available = expanded ? albumTiles.length : Math.min(20, albumTiles.length);
     let filled = 0;
     let lastFullRow = 0;
     for (let index = 0; index < available; index += 1) {
       filled += albumTiles[index].classList.contains('album-landscape') ? 2 : 1;
-      if (filled % columns === 0) lastFullRow = index + 1;
+      if (filled % 3 === 0) lastFullRow = index + 1;
     }
     return lastFullRow || available;
   }
 
   function renderAlbum() {
-    const count = albumExpanded ? albumTiles.length : visiblePhotoCount();
+    const count = visiblePhotoCount();
     grid.replaceChildren(...albumTiles.slice(0, count));
     more.hidden = count === albumTiles.length;
+    more.textContent = count < visiblePhotoCount(true) ? 'Xem toàn bộ album' : 'Xem ảnh còn lại';
   }
   renderAlbum();
-  mobileAlbum.addEventListener('change', () => {
-    if (!albumExpanded) renderAlbum();
-  });
+  mobileAlbum.addEventListener('change', renderAlbum);
   more.addEventListener('click', () => {
-    const firstExtra = albumTiles[grid.childElementCount];
+    const nextIndex = grid.childElementCount;
+    if (nextIndex >= visiblePhotoCount(true)) {
+      opener = more;
+      showPhoto(nextIndex);
+      lightbox.showModal();
+      closePhoto.focus();
+      return;
+    }
+    const firstExtra = albumTiles[nextIndex];
     albumExpanded = true;
     renderAlbum();
     firstExtra?.focus({ preventScroll: true });
