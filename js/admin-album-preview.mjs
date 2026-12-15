@@ -92,7 +92,12 @@ export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photo
         : document.createElement('a');
       tile.href = '#album';
       tile.setAttribute('aria-label', thumb ? `Chỉnh ô ${index + 1}` : `Chọn ảnh cho ô ${index + 1}`);
-      if (!thumb) {
+      if (thumb) {
+        const label = document.createElement('span');
+        label.className = 'album-edit-label';
+        label.textContent = 'Đổi ảnh';
+        tile.append(label);
+      } else {
         tile.className = kind === 'wide' ? 'album-empty-slot album-landscape' : 'album-empty-slot';
         tile.textContent = kind === 'wide' ? 'Chọn ảnh ngang' : `Ô ${index + 1} · Chọn ảnh`;
       }
@@ -158,6 +163,7 @@ export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photo
     coverLink.href = '#';
     coverLink.className = 'album-edit-cover';
     const text = page.createElement('span');
+    text.className = 'album-edit-label';
     text.textContent = 'Chỉnh ảnh bìa';
     coverLink.append(text);
     coverLink.addEventListener('click', (event) => { event.preventDefault(); edit('cover', true); });

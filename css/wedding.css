@@ -156,7 +156,8 @@ button{cursor:pointer}
 .album-editor-preview .album-empty-slot.album-landscape{aspect-ratio:16/10}
 .album-editor-preview .album-add-slot{font-size:2rem}
 .album-editor-preview .album-edit-cover{position:absolute;inset:0;z-index:2;display:flex;align-items:flex-start;justify-content:center;padding-top:12%;text-decoration:none}
-.album-editor-preview .album-edit-cover span{background:var(--paper);color:var(--wine-deep);border-radius:8px;padding:.4rem .7rem;font-size:.9rem}
+.album-editor-preview .album-edit-label{background:var(--paper);color:var(--wine-deep);border-radius:8px;padding:.4rem .7rem;font-size:.9rem}
+.album-editor-preview .album-grid .album-edit-label{position:absolute;z-index:1;top:50%;left:50%;transform:translate(-50%,-50%);white-space:nowrap}
 .album-editor-preview a[aria-current="true"]{outline:3px solid var(--wine);outline-offset:2px}
 .album-more{display:flex;width:fit-content;margin:1.6rem auto 0}
 .response{background:#ecddd6}

@@ -1,5 +1,5 @@
 import { albumSlots, defaultAlbum, fullPhoto, isLandscapeImage, isUploadedPhoto, landscapePhotoIds, maxAlbumPhotos, maxWeddingPhotos, photoIds, validAlbum, wideSlot } from './wedding-album.mjs?v=album-editor-fit';
-import { initAlbumPreview } from './admin-album-preview.mjs?v=album-editor-fit';
+import { initAlbumPreview } from './admin-album-preview.mjs?v=album-change-label';
 import { deleteUploadedPhoto, finishAlbumCleanup, listUploadedPhotos, loadAlbum, readOriginalPhoto, saveAlbum, trimAlbumLibrary, uploadAlbumPhoto } from './wedding-firebase.mjs?v=album-library-limit';
 import { prepareAlbumPhoto } from './prepare-album-photo.mjs?v=original';
 
