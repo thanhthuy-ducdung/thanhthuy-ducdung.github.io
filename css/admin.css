@@ -155,6 +155,8 @@ input, select {
 .photo-frame-fields input[type="range"] { min-height: 32px; padding: 0; accent-color: var(--wine); }
 .photo-library summary { width: fit-content; margin-bottom: .65rem; color: var(--wine); font-weight: 650; cursor: pointer; }
 .album-choose-dialog { width: min(94vw, 60rem); max-height: 88dvh; padding: 0 1rem 1rem; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); }
+html:has(#album-choose-dialog[open]) { overflow: hidden; }
+.album-choose-dialog[open] { overflow-y: auto; overscroll-behavior: contain; }
 .album-choose-dialog::backdrop { background: #23161ba8; }
 .album-choose-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .65rem 0; background: var(--paper); }
 .album-choose-head h2 { margin: 0; }
