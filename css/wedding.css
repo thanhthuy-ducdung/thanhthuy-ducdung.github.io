@@ -109,7 +109,7 @@ button{cursor:pointer}
 .side-switch{display:grid;grid-template-columns:1fr 1fr;max-width:24rem;margin:0 auto 1.4rem;padding:.25rem;border:1px solid #bf929e;border-radius:999px;gap:.25rem}
 .side-switch button{border:0;background:none;color:#fff4eb;min-height:44px;border-radius:999px;font-weight:650}
 .side-switch button[aria-selected=true]{background:#fff5ec;color:var(--wine-deep)}
-.invitation{--panel-top-gap:.75rem;width:100%;margin-inline:auto;background:var(--paper);color:var(--ink);border-radius:clamp(18px,3vw,28px);display:grid;grid-template-columns:.9fr 1.1fr;overflow:hidden}
+.invitation{--panel-top-gap:.75rem;width:min(100%,53rem);margin-inline:auto;background:var(--paper);color:var(--ink);border-radius:clamp(18px,3vw,28px);display:grid;grid-template-columns:.9fr 1.1fr;overflow:hidden}
 .invitation+.invitation:not([hidden]){margin-top:1rem}
 .invitation-heading{grid-column:1/-1;text-align:center;padding:clamp(1.2rem,3vw,1.85rem) .75rem 1rem;background:var(--paper);border-bottom:1px solid var(--line)}
 .invitation-kicker{color:#963e5c;font:400 .86rem/1.55 var(--serif);text-transform:uppercase;letter-spacing:.18em;margin-bottom:.38rem}
@@ -262,6 +262,7 @@ body:has(.quick-sound:not([hidden])) .wish-notice{bottom:4.45rem}
 .lightbox-button{height:46px;min-width:46px;background:#fff7ee14;color:#fff8ee;border:1px solid #fff7ee66;border-radius:10px;font-size:1.7rem;line-height:1}
 #lightbox-image{justify-self:center;width:auto;height:auto;max-width:100%;max-height:min(72dvh,55rem);object-fit:contain;border-radius:10px;touch-action:pan-y}
 @media(min-width:681px){
+  .invitation{width:100%}
   .forms{align-items:stretch}
   .response-card{display:flex;flex-direction:column}
   .response-card h3{display:flex;align-items:center;min-height:3.35rem}
