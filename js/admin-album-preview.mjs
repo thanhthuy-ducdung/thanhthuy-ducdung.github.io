@@ -20,17 +20,15 @@ export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photo
   }
 
   function updateControls() {
-    panel.hidden = active === null;
-    if (active === null) return;
     const current = selection();
     const id = active === 'cover' ? current.cover : current.slots[active];
+    panel.hidden = !id;
+    if (!id) return;
     byId('photo-frame-name').textContent = active === 'cover' ? 'Ảnh bìa' : `Ô ${active + 1}${active === wideSlot ? ' · ảnh ngang' : ''}`;
-    byId('photo-frame-remove').hidden = active === 'cover' || id === null;
-    byId('photo-frame-reset').disabled = id === null;
     const frame = frameSettings(current.frames[active], slotKind(active));
     for (const [key, field] of Object.entries(fields)) {
       field.value = frame[key];
-      field.disabled = id === null || (key !== 'fit' && frame.fit === 'contain');
+      field.disabled = key !== 'fit' && frame.fit === 'contain';
     }
   }
 
@@ -69,7 +67,7 @@ export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photo
 
   function slotLink(index) {
     const slot = grid.children[index];
-    return slot?.classList.contains('album-preview-extra') ? slot.firstElementChild : slot;
+    return slot?.matches('a') ? slot : slot?.querySelector('a');
   }
 
   function markCurrent() {
@@ -98,23 +96,39 @@ export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photo
         : document.createElement('a');
       tile.href = '#album';
       tile.setAttribute('aria-label', thumb ? `Chỉnh ô ${index + 1}` : `Chọn ảnh cho ô ${index + 1}`);
-      if (thumb) {
-        const label = document.createElement('span');
-        label.className = 'album-edit-label';
-        label.textContent = 'Đổi ảnh';
-        tile.append(label);
-      } else {
-        tile.className = kind === 'wide' ? 'album-empty-slot album-landscape' : 'album-empty-slot';
+      if (!thumb) {
+        tile.className = 'album-empty-slot';
         tile.textContent = kind === 'wide' ? 'Chọn ảnh ngang' : `Ô ${index + 1} · Chọn ảnh`;
       }
       tile.addEventListener('click', (event) => {
         event.preventDefault();
         edit(index, Boolean(thumb));
-        if (event.target.classList.contains('album-edit-label')) openChooser();
       });
-      if (index < defaultSlotCount) return tile;
       const cell = document.createElement('div');
-      cell.className = 'album-preview-extra';
+      cell.className = 'album-preview-cell';
+      if (kind === 'wide') cell.classList.add('album-landscape');
+      cell.append(tile);
+      if (thumb) {
+        const actions = document.createElement('div');
+        actions.className = 'album-tile-actions';
+        const change = document.createElement('button');
+        change.type = 'button';
+        change.textContent = 'Đổi ảnh';
+        change.setAttribute('aria-label', `Đổi ảnh ô ${index + 1}`);
+        change.addEventListener('click', () => { edit(index, true); openChooser(); });
+        const clear = document.createElement('button');
+        clear.type = 'button';
+        clear.className = 'album-clear-photo';
+        clear.textContent = 'Xóa ảnh';
+        clear.setAttribute('aria-label', `Xóa ảnh ô ${index + 1}`);
+        clear.addEventListener('click', () => {
+          setSlot(index, null);
+          slotLink(index)?.focus();
+        });
+        actions.append(change, clear);
+        cell.append(actions);
+      }
+      if (index < defaultSlotCount) return cell;
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.className = 'album-remove-slot';
@@ -126,9 +140,9 @@ export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photo
         else if (typeof active === 'number' && active > index) active -= 1;
         markCurrent();
         updateControls();
-        slotLink(index)?.focus();
+        (slotLink(index) || grid.querySelector('.album-add-slot'))?.focus();
       });
-      cell.append(tile, remove);
+      cell.append(remove);
       return cell;
     }));
     if (current.slots.length < maxAlbumPhotos) {
@@ -149,19 +163,7 @@ export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photo
     updateControls();
   }
 
-  byId('photo-frame-choose').addEventListener('click', openChooser);
   byId('album-choose-close').addEventListener('click', () => dialog.close());
-  byId('photo-frame-remove').addEventListener('click', () => setSlot(active, null));
-  byId('photo-frame-done').addEventListener('click', () => {
-    activeFrame?.focus();
-    active = null;
-    markCurrent();
-    updateControls();
-  });
-  byId('photo-frame-reset').addEventListener('click', () => {
-    if (adjustFrame(active, null)) applyPhotoFrame(activeFrame, null, slotKind(active));
-    updateControls();
-  });
   for (const [key, field] of Object.entries(fields)) {
     field.addEventListener('input', () => {
       const kind = slotKind(active);
@@ -193,7 +195,11 @@ export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photo
     text.className = 'album-edit-label';
     text.textContent = 'Chỉnh ảnh bìa';
     coverLink.append(text);
-    coverLink.addEventListener('click', (event) => { event.preventDefault(); edit('cover', true); });
+    coverLink.addEventListener('click', (event) => {
+      event.preventDefault();
+      edit('cover', true);
+      if (event.target === text || event.detail === 0) openChooser();
+    });
     cover.append(coverLink);
     cover.querySelector('picture').addEventListener('click', () => edit('cover', true));
     page.querySelectorAll('.hero-letter a, #album-more').forEach((element) => element.tabIndex = -1);

@@ -158,8 +158,12 @@ button{cursor:pointer}
 .album-editor-preview .album-add-slot{font-size:2rem}
 .album-editor-preview .album-edit-cover{position:absolute;inset:0;z-index:2;display:flex;align-items:flex-start;justify-content:center;padding-top:12%;text-decoration:none}
 .album-editor-preview .album-edit-label{background:var(--paper);color:var(--wine-deep);border-radius:8px;padding:.4rem .7rem;font-size:.9rem}
-.album-editor-preview .album-grid .album-edit-label{position:absolute;z-index:1;top:50%;left:50%;transform:translate(-50%,-50%);white-space:nowrap}
-.album-editor-preview .album-preview-extra{position:relative;min-width:0}
+.album-editor-preview .album-preview-cell{position:relative;min-width:0}
+.album-editor-preview .album-preview-cell.album-landscape{aspect-ratio:auto;align-self:start}
+.album-editor-preview .album-preview-cell.album-landscape > .album-empty-slot{aspect-ratio:16/10}
+.album-editor-preview .album-tile-actions{position:absolute;z-index:1;top:50%;left:50%;display:flex;justify-content:center;gap:.28rem;max-width:calc(100% - .5rem);transform:translate(-50%,-50%)}
+.album-editor-preview .album-tile-actions button{min-height:44px;padding:.2rem .45rem;border:1px solid transparent;border-radius:8px;background:var(--paper);color:var(--wine-deep);font:inherit;font-size:clamp(.72rem,3vw,.88rem);white-space:nowrap;cursor:pointer}
+.album-editor-preview .album-tile-actions .album-clear-photo{color:#962641}
 .album-editor-preview .album-remove-slot{position:absolute;z-index:2;top:.35rem;right:.35rem;min-height:44px;padding:.2rem .55rem;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--wine-deep);font:inherit;font-size:.8rem;font-weight:650;cursor:pointer}
 .album-editor-preview a[aria-current="true"]{outline:3px solid var(--wine);outline-offset:2px}
 .album-more{display:flex;width:fit-content;margin:1.6rem auto 0}
@@ -256,6 +260,8 @@ body:has(.opening[open]) .wish-notice{display:none}
   /* Let the wide photo set the row height without cropping it. */
   .album-grid > a.album-landscape + a:not(.album-empty-slot,.album-add-slot){position:relative;align-self:stretch;aspect-ratio:auto;min-height:0}
   .album-grid > a.album-landscape + a > img{position:absolute;inset:0}
+  .album-editor-preview .album-preview-cell.album-landscape + .album-preview-cell:has(> a[data-photo-fit]) > a{position:absolute;inset:0;aspect-ratio:auto}
+  .album-editor-preview .album-preview-cell.album-landscape + .album-preview-cell > a > img{position:absolute;inset:0}
   .album-grid > :nth-child(3n + 2):has(+ .album-landscape),
   .album-grid > :nth-child(3n + 1):has(+ .album-landscape,+ * + .album-landscape){order:1}
 }

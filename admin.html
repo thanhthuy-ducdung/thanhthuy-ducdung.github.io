@@ -8,7 +8,7 @@
   <title>Quản lý khách mời</title>
   <meta name="theme-color" content="#f7f1e8">
   <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png">
-  <link rel="stylesheet" href="css/admin.css?v=album-device-preview">
+  <link rel="stylesheet" href="css/admin.css?v=album-inline-actions">
 </head>
 <body>
 <main class="admin">
@@ -124,13 +124,7 @@
           </div>
         </div>
         <div id="photo-frame-controls" class="photo-frame-controls" hidden>
-          <div class="photo-frame-actions">
-            <strong id="photo-frame-name"></strong>
-            <button class="btn small" id="photo-frame-choose" type="button">Đổi ảnh</button>
-            <button class="btn small" id="photo-frame-remove" type="button">Bỏ ảnh</button>
-            <button class="btn small" id="photo-frame-reset" type="button">Đặt lại</button>
-            <button class="btn small" id="photo-frame-done" type="button">Xong</button>
-          </div>
+          <strong id="photo-frame-name"></strong>
           <div class="photo-frame-fields">
             <label>Hiển thị <select id="photo-frame-fit"><option value="contain">Trọn ảnh</option><option value="cover">Lấp đầy khung</option></select></label>
             <label>Ngang <input id="photo-frame-x" type="range" min="0" max="100"></label>
@@ -174,6 +168,6 @@
   </div>
   <div id="album-choose-grid" class="album-choose-grid"></div>
 </dialog>
-<script src="js/admin.js?v=album-default-21"></script>
+<script src="js/admin.js?v=album-inline-actions"></script>
 </body>
 </html>

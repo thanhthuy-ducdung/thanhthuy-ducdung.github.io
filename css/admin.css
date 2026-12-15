@@ -150,8 +150,6 @@ input, select {
   .album-device-switch button { flex: 1; }
 }
 .photo-frame-controls { position: sticky; top: 0; z-index: 2; padding: .65rem 1rem; border-block: 1px solid var(--line); background: var(--paper); }
-.photo-frame-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
-.photo-frame-actions strong { margin-right: auto; }
 .photo-frame-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: .4rem .75rem; margin-top: .5rem; }
 .photo-frame-fields label { margin: 0; }
 .photo-frame-fields input[type="range"] { min-height: 32px; padding: 0; accent-color: var(--wine); }
