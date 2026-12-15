@@ -203,7 +203,6 @@
     if (Math.abs(distance) > 50) showPhoto(photoIndex + (distance < 0 ? 1 : -1));
     swipeStart = undefined;
   }, { passive: true });
-  more.hidden = photos.length <= initialPhotos.length;
   function albumEntries(entries) {
     return entries.map((photo) => {
       const anchor = document.createElement('a');
@@ -218,21 +217,37 @@
       return anchor;
     });
   }
-  let displayedSlots;
-  more.addEventListener('click', () => {
-    if (displayedSlots) {
-      const entries = displayedSlots.slice(initialPhotos.length);
-      albumExpanded = true;
-      grid.append(...entries);
-      more.hidden = true;
-      entries.find((entry) => entry.tagName === 'A')?.focus({ preventScroll: true });
-      return;
+  const mobileAlbum = window.matchMedia('(max-width:680px)');
+  const fallbackTiles = [...grid.children, ...albumEntries(photos.slice(initialPhotos.length))];
+  let albumTiles = fallbackTiles;
+
+  function visiblePhotoCount() {
+    const columns = mobileAlbum.matches ? 2 : 3;
+    const limit = mobileAlbum.matches ? 21 : 20;
+    const available = Math.min(limit, albumTiles.length);
+    let filled = 0;
+    let lastFullRow = 0;
+    for (let index = 0; index < available; index += 1) {
+      filled += albumTiles[index].classList.contains('album-landscape') ? 2 : 1;
+      if (filled % columns === 0) lastFullRow = index + 1;
     }
-    const entries = albumEntries(photos.slice(initialPhotos.length));
+    return lastFullRow || available;
+  }
+
+  function renderAlbum() {
+    const count = albumExpanded ? albumTiles.length : visiblePhotoCount();
+    grid.replaceChildren(...albumTiles.slice(0, count));
+    more.hidden = count === albumTiles.length;
+  }
+  renderAlbum();
+  mobileAlbum.addEventListener('change', () => {
+    if (!albumExpanded) renderAlbum();
+  });
+  more.addEventListener('click', () => {
+    const firstExtra = albumTiles[grid.childElementCount];
     albumExpanded = true;
-    grid.append(...entries);
-    more.hidden = true;
-    entries[0]?.focus({ preventScroll: true });
+    renderAlbum();
+    firstExtra?.focus({ preventScroll: true });
   });
 
   const dataStore = import(new URL(`${assetPrefix}js/wedding-firebase.mjs?v=total-30`, document.baseURI).href);
@@ -240,7 +255,7 @@
   dataStore.then(async (store) => {
     const album = await store.loadAlbum();
     if (!album) return;
-    const { albumSlots, applyPhotoFrame, createAlbumTile, createEmptyAlbumTile, fullPhoto, defaultAlbum, isLandscapeImage, isUploadedPhoto, landscapePhotoIds, validAlbum, wideSlot } = await import(new URL(`${assetPrefix}js/wedding-album.mjs?v=album-editor-fit`, document.baseURI).href);
+    const { albumSlots, applyPhotoFrame, createAlbumTile, fullPhoto, defaultAlbum, isLandscapeImage, isUploadedPhoto, landscapePhotoIds, validAlbum, wideSlot } = await import(new URL(`${assetPrefix}js/wedding-album.mjs?v=album-editor-fit`, document.baseURI).href);
     if (!validAlbum(album)) return;
     const coverFrame = document.querySelector('.cover-photo');
     const cover = coverFrame.querySelector('picture');
@@ -276,9 +291,8 @@
       return photo ? { ...photo, wide: index === wideSlot && landscapeIds.has(id), frame: album.frames?.[index] } : null;
     });
     photos = slotPhotos.filter(Boolean);
-    displayedSlots = slotPhotos.map((photo, index) => photo ? createAlbumTile(photo) : createEmptyAlbumTile(index === wideSlot));
-    grid.replaceChildren(...(albumExpanded ? displayedSlots : displayedSlots.slice(0, initialPhotos.length)));
-    more.hidden = albumExpanded || displayedSlots.length <= initialPhotos.length;
+    albumTiles = slotPhotos.filter(Boolean).map(createAlbumTile);
+    renderAlbum();
     albumSection.hidden = photos.length === 0;
     for (const link of document.querySelectorAll('a[href="#album"]')) link.hidden = albumSection.hidden;
     if (currentPhoto) {
