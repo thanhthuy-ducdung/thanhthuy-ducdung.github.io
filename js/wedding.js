@@ -224,25 +224,35 @@
   let albumTiles = fallbackTiles;
 
   function visiblePhotoCount(expanded = albumExpanded) {
-    if (mobileAlbum.matches) return expanded ? albumTiles.length : Math.min(21, albumTiles.length);
-    const available = expanded ? albumTiles.length : Math.min(20, albumTiles.length);
+    const mobile = mobileAlbum.matches;
+    const available = expanded ? albumTiles.length : Math.min(mobile ? 21 : 20, albumTiles.length);
+    if (available === 0) return 0;
+    const preferredCount = available - ((available + Number(mobile)) % 2);
+    if (mobile) return preferredCount;
     let filled = 0;
     let lastFullRow = 0;
-    for (let index = 0; index < available; index += 1) {
+    for (let index = 0; index < preferredCount; index += 1) {
       filled += albumTiles[index].classList.contains('album-landscape') ? 2 : 1;
-      if (filled % 3 === 0) lastFullRow = index + 1;
+      if (filled % 3 === 0 && index % 2 === 1) lastFullRow = index + 1;
     }
-    return lastFullRow || available;
+    return lastFullRow || preferredCount;
   }
 
   function renderAlbum() {
     const count = visiblePhotoCount();
     grid.replaceChildren(...albumTiles.slice(0, count));
-    more.hidden = count >= visiblePhotoCount(true);
+    more.hidden = count >= visiblePhotoCount(true) && (count > 0 || albumTiles.length === 0);
   }
   renderAlbum();
   mobileAlbum.addEventListener('change', renderAlbum);
   more.addEventListener('click', () => {
+    if (!grid.childElementCount) {
+      opener = more;
+      showPhoto(0);
+      lightbox.showModal();
+      closePhoto.focus();
+      return;
+    }
     const firstExtra = albumTiles[grid.childElementCount];
     albumExpanded = true;
     renderAlbum();
