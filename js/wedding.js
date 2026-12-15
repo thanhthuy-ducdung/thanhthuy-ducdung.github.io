@@ -151,7 +151,6 @@
 
   const grid = byId('album-grid');
   const albumSection = byId('album');
-  const more = byId('album-more');
   const initialPhotos = Array.from(grid.querySelectorAll('a')).map((anchor) => ({
     full: anchor.getAttribute('href'), thumb: anchor.querySelector('img').getAttribute('src'), alt: anchor.querySelector('img').alt,
   }));
@@ -169,7 +168,6 @@
   let photoIndex = 0;
   let opener;
   let swipeStart;
-  let albumExpanded = false;
 
   async function showPhoto(index) {
     photoIndex = (index + photos.length) % photos.length;
@@ -225,45 +223,7 @@
       return anchor;
     });
   }
-  const mobileAlbum = window.matchMedia('(max-width:680px)');
-  const fallbackTiles = [...grid.children, ...albumEntries(photos.slice(initialPhotos.length))];
-  let albumTiles = fallbackTiles;
-
-  function visiblePhotoCount(expanded = albumExpanded) {
-    const mobile = mobileAlbum.matches;
-    const available = expanded ? albumTiles.length : Math.min(mobile ? 21 : 20, albumTiles.length);
-    if (available === 0) return 0;
-    const preferredCount = available - ((available + Number(mobile)) % 2);
-    if (mobile || grid.hasAttribute('data-custom-layout')) return preferredCount || 1;
-    let filled = 0;
-    let lastFullRow = 0;
-    for (let index = 0; index < preferredCount; index += 1) {
-      filled += albumTiles[index].classList.contains('album-landscape') ? 2 : 1;
-      if (filled % 3 === 0 && index % 2 === 1) lastFullRow = index + 1;
-    }
-    return lastFullRow || preferredCount;
-  }
-
-  function renderAlbum() {
-    const count = visiblePhotoCount();
-    grid.replaceChildren(...albumTiles.slice(0, count));
-    more.hidden = count >= visiblePhotoCount(true) && (count > 0 || albumTiles.length === 0);
-  }
-  renderAlbum();
-  mobileAlbum.addEventListener('change', renderAlbum);
-  more.addEventListener('click', () => {
-    if (!grid.childElementCount) {
-      opener = more;
-      showPhoto(0);
-      lightbox.showModal();
-      closePhoto.focus();
-      return;
-    }
-    const firstExtra = albumTiles[grid.childElementCount];
-    albumExpanded = true;
-    renderAlbum();
-    firstExtra?.focus({ preventScroll: true });
-  });
+  grid.append(...albumEntries(photos.slice(initialPhotos.length)));
 
   const dataStore = import(new URL(`${assetPrefix}js/wedding-firebase.mjs?v=pinned-wish`, document.baseURI).href);
   dataStore.catch(() => {});
@@ -339,11 +299,10 @@
       }
       grid.toggleAttribute('data-custom-layout', hasAlbumOrientations(slots, album.frames));
       photos = nextPhotos;
-      albumTiles = nextPhotos.map((photo) => createAlbumTile({
+      grid.replaceChildren(...nextPhotos.map((photo) => createAlbumTile({
         ...photo,
         thumb: photo.full || photo.thumb,
-      }));
-      renderAlbum();
+      })));
       displayedAlbum = signature;
       albumSection.hidden = photos.length === 0;
       for (const link of document.querySelectorAll('a[href="#album"]')) link.hidden = albumSection.hidden;
