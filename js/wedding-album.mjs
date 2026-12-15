@@ -14,7 +14,8 @@ export const defaultAlbum = {
 
 export const maxWeddingPhotos = 30;
 export const maxAlbumPhotos = 30;
-export const defaultSlotCount = 20;
+export const defaultSlotCount = 21;
+const legacySlotCount = 20;
 
 export const landscapePhotoIds = new Set([5408, 5484, 5490, 5749, 5781, 5845, 5985, 5986, 5990, 6286, 6528]);
 
@@ -47,9 +48,9 @@ export const wideSlot = 3;
 export function albumSlots(album, isLandscape) {
   if (Array.isArray(album.slots)) {
     const occupied = album.slots.filter((id) => id !== null);
-    if (album.slots.length >= defaultSlotCount && album.slots.length <= maxAlbumPhotos
+    if (album.slots.length >= legacySlotCount && album.slots.length <= maxAlbumPhotos
         && occupied.length === album.photos.length && occupied.every((id, index) => id === album.photos[index])) {
-      return [...album.slots];
+      return album.slots.length === legacySlotCount ? [...album.slots, null] : [...album.slots];
     }
   }
   const slots = [...album.photos];

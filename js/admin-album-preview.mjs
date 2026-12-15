@@ -1,4 +1,4 @@
-import { applyPhotoFrame, createAlbumTile, defaultAlbum, defaultSlotCount, frameSettings, maxAlbumPhotos, wideSlot } from './wedding-album.mjs?v=album-editor-fit';
+import { applyPhotoFrame, createAlbumTile, defaultAlbum, defaultSlotCount, frameSettings, maxAlbumPhotos, wideSlot } from './wedding-album.mjs?v=album-default-21';
 
 export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photoLabel, setSlot, addSlot, removeSlot, adjustFrame }) {
   const byId = (id) => document.getElementById(id);
