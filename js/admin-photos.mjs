@@ -1,5 +1,5 @@
-import { albumSlots, defaultAlbum, defaultSlotCount, fullPhoto, isLandscapeImage, isUploadedPhoto, landscapePhotoIds, maxAlbumPhotos, maxWeddingPhotos, photoIds, validAlbum, wideSlot } from './wedding-album.mjs?v=album-default-21';
-import { initAlbumPreview } from './admin-album-preview.mjs?v=album-confirm-photo';
+import { albumSlots, automaticFrame, defaultAlbum, defaultSlotCount, fullPhoto, isLandscapeImage, isUploadedPhoto, landscapePhotoIds, maxAlbumPhotos, maxWeddingPhotos, photoIds, slotOrientation, validAlbum } from './wedding-album.mjs?v=album-frame-orientation';
+import { initAlbumPreview } from './admin-album-preview.mjs?v=album-frame-orientation';
 import { clearAlbumLibrary, deleteUploadedPhoto, finishAlbumCleanup, listUploadedPhotos, loadAlbum, readHiddenBuiltInPhotos, readOriginalPhoto, saveAlbum, trimAlbumLibrary, uploadAlbumPhoto } from './wedding-firebase.mjs?v=album-clear-library';
 import { prepareAlbumPhoto } from './prepare-album-photo.mjs?v=original';
 
@@ -19,7 +19,6 @@ function collectPhotoFiles(fileList, fromFolder) {
 export async function initPhotoSelection(confirmDeletion) {
   const byId = (id) => document.getElementById(id);
   const count = byId('photo-selection-count');
-  const landscapeHint = byId('photo-landscape-hint');
   const status = byId('photo-selection-status');
   const save = byId('photo-save');
   const copy = byId('photo-copy');
@@ -74,12 +73,10 @@ export async function initPhotoSelection(confirmDeletion) {
 
   function refreshSelection() {
     const current = selection();
-    const needsLandscape = !landscapePhotos.has(slots[wideSlot]);
-    landscapeHint.hidden = !needsLandscape;
     count.textContent = `${current.photos.length} / ${slots.length} ô album · Ảnh bìa ${photoLabel(cover)}`;
     const builtInCount = controls.size - uploadedIds.size;
     libraryCount.textContent = `${builtInCount} ảnh có sẵn · ${uploadedIds.size} / ${maxWeddingPhotos} ảnh tải từ máy`;
-    save.disabled = saving || uploading || deleting || needsLandscape || !validAlbum(current);
+    save.disabled = saving || uploading || deleting || !validAlbum(current);
     files.disabled = saving || uploading || deleting;
     folder.disabled = files.disabled;
     upload.disabled = files.disabled || (!files.files.length && !folder.files.length);
@@ -109,30 +106,37 @@ export async function initPhotoSelection(confirmDeletion) {
   }
 
   function setSlot(slot, id) {
-    if (saving || deleting || (id !== null && !thumbnails.has(id))) return;
-    if (slot === 'cover') {
-      if (id === cover) return;
-      const oldSlot = slots.indexOf(id);
-      if (oldSlot !== -1) {
-        slots[oldSlot] = oldSlot === wideSlot && !landscapePhotos.has(cover) ? null : cover;
-        delete frames[oldSlot];
-      }
-      cover = id;
-    } else {
-      if (slots[slot] === id || id === cover || (slot === wideSlot && id !== null && !landscapePhotos.has(id))) return;
-      const oldSlot = slots.indexOf(id);
-      if (id !== null && oldSlot !== -1) {
-        slots[oldSlot] = oldSlot === wideSlot && !landscapePhotos.has(slots[slot]) ? null : slots[slot];
-        delete frames[oldSlot];
-      }
-      slots[slot] = id;
+    if (saving || deleting || (slot === 'cover' && id === null) || (id !== null && !thumbnails.has(id))) return;
+    if (slot !== 'cover' && (!Number.isInteger(slot) || slot < 0 || slot >= slots.length)) return;
+    const previous = slot === 'cover' ? cover : slots[slot];
+    if (previous === id || id === cover) return;
+
+    const oldSlot = id === null ? -1 : slots.indexOf(id);
+    if (oldSlot !== -1) {
+      const orientation = slotOrientation(oldSlot, frames[oldSlot], landscapePhotos.has(id));
+      slots[oldSlot] = previous;
+      frames[oldSlot] = automaticFrame(orientation);
     }
-    delete frames[slot];
+    if (slot === 'cover') {
+      cover = id;
+      frames.cover = automaticFrame(slotOrientation(slot, frames.cover));
+    } else {
+      const orientation = slotOrientation(slot, frames[slot], landscapePhotos.has(previous));
+      slots[slot] = id;
+      frames[slot] = automaticFrame(orientation);
+    }
     editSelection();
+    return true;
   }
 
   const preview = initAlbumPreview({
     selection, thumbnails, landscapePhotos, photoLabel, setSlot, confirmDeletion,
+    setOrientation(slot, orientation) {
+      if (saving || deleting) return false;
+      frames[slot] = automaticFrame(orientation);
+      editSelection();
+      return true;
+    },
     addSlot() {
       if (saving || deleting || slots.length >= maxAlbumPhotos) return;
       slots.push(null);
@@ -221,8 +225,7 @@ export async function initPhotoSelection(confirmDeletion) {
     label.append(album, 'Album');
     album.addEventListener('change', () => {
       if (album.checked) {
-        const slot = slots[wideSlot] === null && landscapePhotos.has(id) ? wideSlot
-          : slots.findIndex((photo, index) => photo === null && index !== wideSlot);
+        const slot = slots.findIndex((photo) => photo === null);
         if (slot === -1) {
           album.checked = false;
           status.textContent = 'Chọn một ô để thay ảnh, hoặc bấm dấu + để thêm ô.';

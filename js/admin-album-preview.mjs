@@ -1,12 +1,15 @@
-import { applyPhotoFrame, createAlbumTile, defaultAlbum, defaultSlotCount, frameSettings, maxAlbumPhotos, wideSlot } from './wedding-album.mjs?v=album-default-21';
+import { applyPhotoFrame, createAlbumTile, defaultAlbum, defaultSlotCount, frameSettings, hasAlbumOrientations, maxAlbumPhotos, slotOrientation } from './wedding-album.mjs?v=album-frame-orientation';
 
-export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photoLabel, setSlot, addSlot, removeSlot, adjustFrame, confirmDeletion }) {
+export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photoLabel, setSlot, setOrientation, addSlot, removeSlot, adjustFrame, confirmDeletion }) {
   const byId = (id) => document.getElementById(id);
   const iframe = byId('album-preview');
   const stage = byId('album-device-stage');
   const panel = byId('photo-frame-controls');
   const dialog = byId('album-choose-dialog');
   const choices = byId('album-choose-grid');
+  const orientation = byId('photo-frame-orientation');
+  const chooserOrientation = byId('album-choose-orientation');
+  const imageFields = byId('photo-frame-image-fields');
   const fields = Object.fromEntries(['fit', 'x', 'y', 'zoom'].map((key) => [key, byId(`photo-frame-${key}`)]));
   let active = null;
   let grid;
@@ -14,18 +17,25 @@ export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photo
   let coverLink;
   let activeFrame;
 
-  function slotKind(slot) {
+  function orientationFor(slot, current) {
+    return slotOrientation(slot, current.frames[slot], landscapePhotos.has(current.slots[slot]));
+  }
+
+  function slotKind(slot, current) {
     if (slot === 'cover') return 'cover';
-    return slot === wideSlot ? 'wide' : 'portrait';
+    return orientationFor(slot, current) === 'landscape' ? 'wide' : 'portrait';
   }
 
   function updateControls() {
     const current = selection();
     const id = active === 'cover' ? current.cover : current.slots[active];
-    panel.hidden = !id;
-    if (!id) return;
-    byId('photo-frame-name').textContent = active === 'cover' ? 'Ảnh bìa' : `Ô ${active + 1}${active === wideSlot ? ' · ảnh ngang' : ''}`;
-    const frame = frameSettings(current.frames[active], slotKind(active));
+    panel.hidden = active === null;
+    if (active === null) return;
+    byId('photo-frame-name').textContent = active === 'cover' ? 'Ảnh bìa' : `Ô ${active + 1}`;
+    orientation.value = orientationFor(active, current);
+    chooserOrientation.value = orientation.value;
+    imageFields.hidden = !id;
+    const frame = frameSettings(current.frames[active], slotKind(active, current));
     for (const [key, field] of Object.entries(fields)) {
       field.value = frame[key];
       field.disabled = key !== 'fit' && frame.fit === 'contain';
@@ -37,7 +47,7 @@ export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photo
     const current = active === 'cover' ? coverId : slots[active];
     byId('album-choose-title').textContent = active === 'cover' ? 'Chọn ảnh bìa' : `Chọn ảnh cho ô ${active + 1}`;
     const available = Array.from(thumbnails).filter(([id]) =>
-      (active === 'cover' || id !== coverId) && (active !== wideSlot || landscapePhotos.has(id)));
+      active === 'cover' || id !== coverId);
     choices.replaceChildren(...available.map(([id, thumb]) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -52,6 +62,7 @@ export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photo
         const slot = active;
         dialog.close();
         setSlot(slot, id);
+        (slot === 'cover' ? coverLink : slotLink(slot))?.focus({ preventScroll: true });
       });
       return button;
     }));
@@ -89,16 +100,17 @@ export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photo
       picture.querySelector('img').setAttribute('src', thumb);
     }
     applyPhotoFrame(cover, current.frames.cover, 'cover');
+    grid.toggleAttribute('data-custom-layout', hasAlbumOrientations(current.slots, current.frames));
     grid.replaceChildren(...current.slots.map((id, index) => {
       const thumb = thumbnails.get(id);
-      const kind = slotKind(index);
+      const kind = slotKind(index, current);
       const tile = thumb ? createAlbumTile({ thumb, frame: current.frames[index], wide: kind === 'wide' })
         : document.createElement('a');
       tile.href = '#album';
       tile.setAttribute('aria-label', thumb ? `Chỉnh ô ${index + 1}` : `Chọn ảnh cho ô ${index + 1}`);
       if (!thumb) {
         tile.className = 'album-empty-slot';
-        tile.textContent = kind === 'wide' ? 'Chọn ảnh ngang' : `Ô ${index + 1} · Chọn ảnh`;
+        tile.textContent = `Ô ${index + 1} · Chọn ảnh`;
       }
       tile.addEventListener('click', (event) => {
         event.preventDefault();
@@ -164,7 +176,7 @@ export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photo
         event.preventDefault();
         if (!addSlot()) return;
         edit(selection().slots.length - 1, true);
-        activeFrame?.focus();
+        orientation.focus({ preventScroll: true });
       });
       grid.append(add);
     }
@@ -173,10 +185,18 @@ export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photo
   }
 
   byId('album-choose-close').addEventListener('click', () => dialog.close());
+  for (const control of [orientation, chooserOrientation]) {
+    control.addEventListener('change', () => {
+      if (active !== null) setOrientation(active, control.value);
+      updateControls();
+    });
+  }
   for (const [key, field] of Object.entries(fields)) {
     field.addEventListener('input', () => {
-      const kind = slotKind(active);
-      const frame = frameSettings(selection().frames[active], kind);
+      if (active === null || !activeFrame) return;
+      const current = selection();
+      const kind = slotKind(active, current);
+      const frame = frameSettings(current.frames[active], kind);
       frame[key] = key === 'fit' ? field.value : Number(field.value);
       if (adjustFrame(active, frameSettings(frame, kind))) applyPhotoFrame(activeFrame, frame, kind);
       updateControls();
@@ -216,7 +236,7 @@ export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photo
     byId('album-preview-status').hidden = true;
     render();
   });
-  iframe.src = '/?album-preview=1';
+  iframe.src = '/?album-preview=1&v=album-frame-orientation';
 
   return { render };
 }

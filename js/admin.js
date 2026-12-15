@@ -343,7 +343,7 @@
     $('#guest-section-link').toggleAttribute('aria-current', !choosingPhotos);
     $('#photo-section-link').toggleAttribute('aria-current', choosingPhotos);
     if (choosingPhotos && !photoSelection) {
-      photoSelection = import('./admin-photos.mjs?v=album-clear-library').then(({ initPhotoSelection }) => initPhotoSelection(confirmDeletion)).catch(() => {
+      photoSelection = import('./admin-photos.mjs?v=album-frame-orientation').then(({ initPhotoSelection }) => initPhotoSelection(confirmDeletion)).catch(() => {
         photoSelection = null;
         $('#photo-selection-count').textContent = 'Chưa tải được bộ ảnh. Bạn thử tải lại trang nhé.';
       });

@@ -66,20 +66,37 @@ export function albumSlots(album, isLandscape) {
   return slots;
 }
 
+export function slotOrientation(index, settings, isLandscape) {
+  if (settings?.orientation === 'landscape' || settings?.orientation === 'portrait') return settings.orientation;
+  return index === wideSlot && isLandscape ? 'landscape' : 'portrait';
+}
+
+export function hasAlbumOrientations(slots, frames) {
+  return slots.some((_, index) => ['landscape', 'portrait'].includes(frames?.[index]?.orientation));
+}
+
+export function automaticFrame(orientation) {
+  return { orientation, fit: 'contain', x: 50, y: 50, zoom: 100 };
+}
+
 export function frameSettings(settings, kind) {
   const bounded = (value, min, max, fallback) =>
     Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+  const fit = ['contain', 'cover'].includes(settings?.fit) ? settings.fit : kind === 'wide' ? 'contain' : 'cover';
   return {
-    fit: ['contain', 'cover'].includes(settings?.fit) ? settings.fit : kind === 'wide' ? 'contain' : 'cover',
+    ...(settings?.orientation === 'landscape' || settings?.orientation === 'portrait' ? { orientation: settings.orientation } : {}),
+    fit,
     x: bounded(settings?.x, 0, 100, 50),
     y: bounded(settings?.y, 0, 100, kind === 'cover' ? 56 : 43),
-    zoom: settings?.fit === 'contain' ? 100 : bounded(settings?.zoom, 100, 180, 100),
+    zoom: fit === 'contain' ? 100 : bounded(settings?.zoom, 100, 180, 100),
   };
 }
 
 export function applyPhotoFrame(frame, settings, kind) {
-  const { fit, x, y, zoom } = frameSettings(settings, kind);
+  const { fit, x, y, zoom, orientation } = frameSettings(settings, kind);
   frame.dataset.photoFit = fit;
+  if (orientation) frame.dataset.photoOrientation = orientation;
+  else delete frame.dataset.photoOrientation;
   frame.style.setProperty('--photo-position', `${x}% ${y}%`);
   frame.style.setProperty('--photo-zoom', String(zoom / 100));
 }
@@ -92,7 +109,7 @@ export function createAlbumTile(photo) {
   image.alt = photo.alt || 'Ảnh cưới Thanh Thúy và Đức Dũng';
   image.loading = 'lazy';
   image.decoding = 'async';
-  if (photo.wide) {
+  if (photo.wide && !photo.frame?.orientation) {
     image.addEventListener('load', () => {
       anchor.style.setProperty('--photo-ratio', `${image.naturalWidth}/${image.naturalHeight}`);
     });

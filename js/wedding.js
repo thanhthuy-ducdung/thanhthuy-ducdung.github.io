@@ -234,7 +234,7 @@
     const available = expanded ? albumTiles.length : Math.min(mobile ? 21 : 20, albumTiles.length);
     if (available === 0) return 0;
     const preferredCount = available - ((available + Number(mobile)) % 2);
-    if (mobile) return preferredCount;
+    if (mobile || grid.hasAttribute('data-custom-layout')) return preferredCount || 1;
     let filled = 0;
     let lastFullRow = 0;
     for (let index = 0; index < preferredCount; index += 1) {
@@ -268,7 +268,7 @@
   const dataStore = import(new URL(`${assetPrefix}js/wedding-firebase.mjs?v=pinned-wish`, document.baseURI).href);
   dataStore.catch(() => {});
   dataStore.then(async (store) => {
-    const { albumSlots, applyPhotoFrame, createAlbumTile, fullPhoto, defaultAlbum, isLandscapeImage, isUploadedPhoto, landscapePhotoIds, validAlbum, wideSlot } = await import(new URL(`${assetPrefix}js/wedding-album.mjs?v=album-editor-fit`, document.baseURI).href);
+    const { albumSlots, applyPhotoFrame, createAlbumTile, fullPhoto, defaultAlbum, hasAlbumOrientations, isLandscapeImage, isUploadedPhoto, landscapePhotoIds, slotOrientation, validAlbum } = await import(new URL(`${assetPrefix}js/wedding-album.mjs?v=album-frame-orientation`, document.baseURI).href);
     const coverFrame = document.querySelector('.cover-photo');
     const coverSource = coverFrame.querySelector('source');
     const coverImage = coverFrame.querySelector('img');
@@ -311,7 +311,8 @@
       const slots = albumSlots(album, isLandscape);
       const nextPhotos = slots.flatMap((id, index) => {
         const photo = loaded.get(id);
-        return photo ? [{ ...photo, wide: index === wideSlot && isLandscape(id), frame: album.frames?.[index] }] : [];
+        const frame = album.frames?.[index];
+        return photo ? [{ ...photo, wide: slotOrientation(index, frame, isLandscape(id)) === 'landscape', frame }] : [];
       });
       const activePhoto = lightbox.open && photos[photoIndex];
       const currentPhoto = activePhoto && (activePhoto.href || activePhoto.full);
@@ -333,6 +334,10 @@
         currentCoverId = album.cover;
       }
       applyPhotoFrame(coverFrame, album.frames?.cover, 'cover');
+      if (album.frames?.cover?.orientation || envelopeFrame.hasAttribute('data-photo-orientation')) {
+        applyPhotoFrame(envelopeFrame, album.frames?.cover, 'cover');
+      }
+      grid.toggleAttribute('data-custom-layout', hasAlbumOrientations(slots, album.frames));
       photos = nextPhotos;
       albumTiles = nextPhotos.map((photo) => createAlbumTile({
         ...photo,

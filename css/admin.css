@@ -151,6 +151,8 @@ input, select {
 }
 .photo-frame-controls { position: sticky; top: 0; z-index: 2; padding: .65rem 1rem; border-block: 1px solid var(--line); background: var(--paper); }
 .photo-frame-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: .4rem .75rem; margin-top: .5rem; }
+.photo-frame-image-fields { display: contents; }
+.photo-frame-image-fields[hidden] { display: none; }
 .photo-frame-fields label { margin: 0; }
 .photo-frame-fields input[type="range"] { min-height: 32px; padding: 0; accent-color: var(--wine); }
 .photo-library summary { width: fit-content; margin-bottom: .65rem; color: var(--wine); font-weight: 650; cursor: pointer; }
@@ -165,6 +167,8 @@ html:has(#album-choose-dialog[open]) { overflow: hidden; }
 .album-choose-dialog::backdrop { background: #23161ba8; }
 .album-choose-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .65rem 0; background: var(--paper); }
 .album-choose-head h2 { margin: 0; }
+.album-choose-format { display: flex; align-items: center; gap: .65rem; }
+.album-choose-format select { width: auto; min-width: 7rem; margin: 0; }
 .album-choose-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 100px), 1fr)); gap: .5rem; }
 .album-choose-grid button { min-width: 0; padding: .25rem; border: 1px solid var(--line); border-radius: 8px; background: #fffcf8; color: var(--wine-deep); font: inherit; cursor: pointer; }
 .album-choose-grid img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; }
