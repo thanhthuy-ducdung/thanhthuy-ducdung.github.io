@@ -149,6 +149,7 @@
   const initialPhotos = Array.from(grid.querySelectorAll('a')).map((anchor) => ({
     full: anchor.getAttribute('href'), thumb: anchor.querySelector('img').getAttribute('src'), alt: anchor.querySelector('img').alt,
   }));
+  const albumPreviewSource = (full, thumb) => full.includes('?v=hd') ? thumb : full;
   const additionalPhotos = [5397, 5500, 5605, 5719, 5870, 6030, 6137, 6343, 6528, 6701, 6773, 7146];
   let photos = initialPhotos.concat(additionalPhotos.map((id) => {
     const isOutdoor = id <= 6286;
@@ -211,7 +212,7 @@
       const image = document.createElement('img');
       anchor.href = photo.href || photo.full;
       if (photo.wide) anchor.className = 'album-landscape';
-      image.src = photo.thumb;
+      image.src = albumPreviewSource(photo.full, photo.thumb);
       image.alt = photo.alt;
       image.loading = 'lazy';
       image.decoding = 'async';
@@ -321,13 +322,16 @@
           coverSource.srcset = full;
           coverImage.src = full;
           coverImage.alt = 'Thanh Thúy và Đức Dũng trong ảnh cưới';
-          envelopeImage.src = coverFull || `${assetPrefix}assets/thumbs/${album.cover}.webp`;
+          envelopeImage.src = full;
         }
         currentCoverId = album.cover;
       }
       applyPhotoFrame(coverFrame, album.frames?.cover, 'cover');
       photos = nextPhotos;
-      albumTiles = nextPhotos.map(createAlbumTile);
+      albumTiles = nextPhotos.map((photo) => createAlbumTile({
+        ...photo,
+        thumb: photo.full ? albumPreviewSource(photo.full, photo.thumb) : photo.thumb,
+      }));
       renderAlbum();
       displayedAlbum = signature;
       albumSection.hidden = photos.length === 0;
