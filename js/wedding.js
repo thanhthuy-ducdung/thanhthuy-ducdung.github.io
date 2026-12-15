@@ -265,7 +265,7 @@
     firstExtra?.focus({ preventScroll: true });
   });
 
-  const dataStore = import(new URL(`${assetPrefix}js/wedding-firebase.mjs?v=album-live`, document.baseURI).href);
+  const dataStore = import(new URL(`${assetPrefix}js/wedding-firebase.mjs?v=pinned-wish`, document.baseURI).href);
   dataStore.catch(() => {});
   dataStore.then(async (store) => {
     const { albumSlots, applyPhotoFrame, createAlbumTile, fullPhoto, defaultAlbum, isLandscapeImage, isUploadedPhoto, landscapePhotoIds, validAlbum, wideSlot } = await import(new URL(`${assetPrefix}js/wedding-album.mjs?v=album-editor-fit`, document.baseURI).href);
@@ -577,6 +577,8 @@
   const wishFilter = byId('wish-filter');
   const wishesBySide = new Map();
   const watchedSides = sharedInvitation ? Object.values(labels) : [wishSide];
+  const pinnedWishId = 'c2znwUww0FW4bRVofvyW';
+  let pinnedWish = null;
   let wishConnectionFailed = false;
   wishFilter.hidden = !sharedInvitation;
   wishFilter.addEventListener('change', filterWishes);
@@ -611,24 +613,37 @@
     filterWishes();
   }
 
+  function renderWishList() {
+    const wishes = [...wishesBySide.values()].flat().sort((a, b) =>
+      (b.created_at || '').localeCompare(a.created_at || '') || b.id.localeCompare(a.id));
+    const pinned = pinnedWish || wishes.find((item) => item.id === pinnedWishId);
+    const orderedWishes = pinned ? [pinned, ...wishes.filter((item) => item.id !== pinned.id)] : wishes;
+    const snapshot = JSON.stringify(orderedWishes);
+    if (snapshot !== wishSnapshot) {
+      wishList.replaceChildren(...orderedWishes.map(wishItem));
+      wishSnapshot = snapshot;
+    }
+    filterWishes();
+    return wishes;
+  }
+
   dataStore.then((store) => {
+    if (watchedSides.includes(labels.bride)) {
+      store.watchPinnedWish(pinnedWishId, (wish) => {
+        pinnedWish = wish;
+        renderWishList();
+      }, () => { /* the most recent wishes are still available */ });
+    }
     for (const side of watchedSides) store.watchWishes(side, (rows, fromCache) => {
       if (fromCache) return;
       wishesBySide.set(side, rows);
       if (wishesBySide.size !== watchedSides.length && !wishConnectionFailed) return;
-      const wishes = [...wishesBySide.values()].flat().sort((a, b) =>
-        (b.created_at || '').localeCompare(a.created_at || '') || b.id.localeCompare(a.id));
+      const wishes = renderWishList();
       const newWish = previousWishes && wishes.find((item) =>
         !ownWishIds.has(item.id) && !previousWishes.ids.has(item.id)
         && (item.created_at || '') >= previousWishes.newest);
       if (newWish) showWishNotice(newWish.side);
       previousWishes = { ids: new Set(wishes.map((item) => item.id)), newest: wishes[0]?.created_at || '' };
-      const snapshot = JSON.stringify(wishes);
-      if (snapshot !== wishSnapshot) {
-        wishList.replaceChildren(...wishes.map(wishItem));
-        wishSnapshot = snapshot;
-      }
-      filterWishes();
     }, showWishConnectionError);
   }).catch(showWishConnectionError);
 })();

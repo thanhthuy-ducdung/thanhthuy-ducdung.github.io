@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {
-  Bytes, collection, deleteDoc, doc, getDoc, getDocsFromServer, getFirestore, limit, onSnapshot,
+  Bytes, collection, deleteDoc, doc, documentId, getDoc, getDocsFromServer, getFirestore, limit, onSnapshot,
   orderBy, query, runTransaction, serverTimestamp, setDoc, updateDoc, where,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import { isUploadedPhoto, maxWeddingPhotos, photoIds } from './wedding-album.mjs?v=album-editor-fit';
@@ -250,6 +250,14 @@ export function watchWishes(side, next, error) {
     where('approved', '==', true), orderBy('created_at', 'desc'), limit(12));
   return onSnapshot(recent, { includeMetadataChanges: true }, (snapshot) =>
     next(records(snapshot), snapshot.metadata.fromCache), error);
+}
+
+export function watchPinnedWish(id, next, error) {
+  const pinned = query(collection(db, 'wishes'), where(documentId(), '==', id),
+    where('approved', '==', true));
+  return onSnapshot(pinned, { includeMetadataChanges: true }, (snapshot) => {
+    if (!snapshot.metadata.fromCache) next(records(snapshot)[0] || null);
+  }, error);
 }
 
 export function watchResponses(table, next, error) {
