@@ -266,7 +266,8 @@
     const coverFrame = document.querySelector('.cover-photo');
     const coverSource = coverFrame.querySelector('source');
     const coverImage = coverFrame.querySelector('img');
-    const envelopeImage = document.querySelector('.envelope-photo');
+    const envelopeFrame = document.querySelector('.envelope-photo');
+    const envelopeImage = envelopeFrame.querySelector('img') || envelopeFrame;
     const originalCover = {
       full: coverImage.getAttribute('src'),
       envelope: envelopeImage.getAttribute('src'),
@@ -310,6 +311,7 @@
       const currentPhoto = activePhoto && (activePhoto.href || activePhoto.full);
       const focusedHref = grid.contains(document.activeElement) && document.activeElement.getAttribute('href');
       if (coverChanged) {
+        envelopeFrame.classList.toggle('envelope-photo--default', album.cover === defaultAlbum.cover);
         if (album.cover === defaultAlbum.cover) {
           coverSource.srcset = originalCover.full;
           coverImage.src = originalCover.full;
