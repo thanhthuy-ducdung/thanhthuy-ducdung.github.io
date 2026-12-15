@@ -310,8 +310,12 @@ body:has(.opening[open]) .wish-notice{display:none}
   .album-grid > :nth-child(odd):has(+ .album-landscape){order:1}
   .forms{grid-template-columns:1fr}
   .quick-nav{position:fixed;z-index:5;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--paper);border-top:1px solid var(--line);gap:.3rem;padding:.3rem .68rem calc(.3rem + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px #43292315}
+  .quick-nav:has(.quick-sound:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr)) 46px}
   .quick-nav a{min-height:46px;display:grid;place-items:center;border-radius:5px;color:var(--wine-deep);font-size:.88rem;font-weight:650}
   .quick-nav a.quick-primary{background:var(--wine);color:white}
+  .quick-nav .quick-sound{height:46px;padding:0;border-radius:8px;cursor:pointer}
+  .quick-sound svg{width:20px;height:20px}
+  .quick-sound[aria-pressed=true] .quick-sound-slash{display:none}
   .lightbox{width:calc(100% - 1rem)}
 }
 @media(prefers-reduced-motion:reduce){.falling-hearts{display:none}.opening.is-opening,.opening.is-opening::backdrop,.opening.is-opening .envelope-flap,.opening.is-opening .envelope-seal,.opening.is-opening .envelope-photo{animation:none}*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}

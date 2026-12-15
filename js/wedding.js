@@ -122,23 +122,29 @@
   }, 1000);
 
   const sound = byId('sound');
-  sound.hidden = !tracks.length;
+  const musicButtons = [sound, byId('quick-sound')].filter(Boolean);
   const syncSound = () => {
-    sound.setAttribute('aria-pressed', String(!audio.paused));
-    sound.setAttribute('aria-label', audio.paused ? 'Bật nhạc nền' : 'Tắt nhạc nền');
+    for (const button of musicButtons) {
+      button.setAttribute('aria-pressed', String(!audio.paused));
+      button.setAttribute('aria-label', audio.paused ? 'Bật nhạc nền' : 'Tắt nhạc nền');
+    }
     if (!audio.paused) sound.querySelector('span').textContent = 'Nhạc';
   };
   audio.addEventListener('play', syncSound);
   audio.addEventListener('pause', syncSound);
-  sound.addEventListener('click', async () => {
+  async function toggleSound() {
     if (!audio.paused) { audio.pause(); return; }
     try { await audio.play(); } catch { sound.querySelector('span').textContent = 'Thử lại'; }
-  });
+  }
+  for (const button of musicButtons) {
+    button.hidden = !tracks.length;
+    button.addEventListener('click', toggleSound);
+  }
   syncSound();
   if (tracks.length) {
     audio.play().catch(() => {});
     document.addEventListener('click', (event) => {
-      if (!audio.paused || sound.contains(event.target)) return;
+      if (!audio.paused || musicButtons.some((button) => button.contains(event.target))) return;
       audio.play().catch(() => {});
     }, { capture: true, once: true });
   }

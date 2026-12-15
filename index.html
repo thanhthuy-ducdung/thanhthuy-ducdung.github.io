@@ -16,9 +16,9 @@
   <meta property="og:description" content="Chủ nhật, 27 tháng 12 năm 2026 · Hưng Yên">
   <title>Thanh Thúy & Đức Dũng · Thiệp cưới</title>
   <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png">
-  <link rel="stylesheet" href="css/wedding.css?v=envelope-clear-photo">
+  <link rel="stylesheet" href="css/wedding.css?v=mobile-music-control">
   <script defer src="config.js?v=side-music"></script>
-  <script defer src="js/wedding.js?v=envelope-clear-photo"></script>
+  <script defer src="js/wedding.js?v=mobile-music-control"></script>
 </head>
 <body>
   <div class="falling-hearts" aria-hidden="true">
@@ -209,7 +209,14 @@
   <footer class="footer"><p class="footer-names">Thanh Thúy <i>&amp;</i> Đức Dũng</p><p>Cảm ơn bạn đã dành thời gian ghé xem thiệp.</p><a href="#dau-trang">Về đầu thiệp</a></footer>
   <p id="wish-live-announcement" class="sr-only" role="status"></p>
   <a id="wish-notice" class="wish-notice" href="#wish-wall" hidden><span aria-hidden="true">&#128149;</span> Có lời chúc mới <strong>Xem</strong></a>
-  <nav class="quick-nav" aria-label="Lối tắt trên điện thoại"><a href="#lich-cuoi">Lịch cưới</a><a href="#album">Album</a><a href="#hoi-dap" class="quick-primary">Xác nhận</a></nav>
+  <nav class="quick-nav" aria-label="Lối tắt trên điện thoại">
+    <a href="#lich-cuoi">Lịch cưới</a>
+    <a href="#album">Album</a>
+    <a href="#hoi-dap" class="quick-primary">Xác nhận</a>
+    <button class="sound quick-sound" id="quick-sound" type="button" aria-label="Bật nhạc nền" aria-pressed="false" hidden>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17V5l11-2v12M9 8l11-2"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5"/><path class="quick-sound-slash" d="m3 3 18 18"/></svg>
+    </button>
+  </nav>
 
   <dialog class="lightbox" id="lightbox" aria-label="Xem ảnh cưới">
     <div class="lightbox-shell">
