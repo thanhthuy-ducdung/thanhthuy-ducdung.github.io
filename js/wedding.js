@@ -158,6 +158,7 @@
   }));
   const lightbox = byId('lightbox');
   const lightboxImage = byId('lightbox-image');
+  const lightboxBackground = byId('lightbox-background-image');
   const closePhoto = byId('lightbox-close');
   let photoIndex = 0;
   let opener;
@@ -169,6 +170,7 @@
     const photo = photos[photoIndex];
     lightboxImage.alt = photo.alt;
     lightboxImage.src = photo.thumb;
+    if (lightboxBackground) lightboxBackground.src = photo.thumb;
     byId('photo-position').textContent = `${photoIndex + 1} / ${photos.length}`;
     try {
       const full = photo.loadFull ? await photo.loadFull() : photo.full;
