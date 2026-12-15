@@ -3,7 +3,7 @@ import {
   Bytes, collection, deleteDoc, doc, getDoc, getDocsFromServer, getFirestore, limit, onSnapshot,
   orderBy, query, runTransaction, serverTimestamp, setDoc, updateDoc, where,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
-import { isUploadedPhoto, maxWeddingPhotos } from './wedding-album.mjs?v=album-editor-fit';
+import { isUploadedPhoto, maxWeddingPhotos, photoIds } from './wedding-album.mjs?v=album-editor-fit';
 
 const app = initializeApp({
   apiKey: 'AIzaSyAHh4iFLjm20zWN-8afv4c3IvRS3637-E0',
@@ -56,6 +56,11 @@ async function uploadedPhotoSnapshot() {
 export async function listUploadedPhotos() {
   const snapshot = await uploadedPhotoSnapshot();
   return snapshot.docs.map((entry) => ({ id: entry.id, thumb: photoDataUrl(entry.get('image')) }));
+}
+
+export async function readHiddenBuiltInPhotos() {
+  const library = await getDoc(libraryRef);
+  return library.get('hiddenBuiltInPhotos') || [];
 }
 
 export async function readOriginalPhoto(id) {
@@ -207,6 +212,21 @@ export async function deleteUploadedPhoto(id) {
     await queueRemoval(transaction, library, [id]);
     discardFromLibrary(library, [id]);
     transaction.set(libraryRef, library);
+  });
+}
+
+export function clearAlbumLibrary(draftIds, uploadedIds) {
+  return libraryTransaction(async (transaction, library, published) => {
+    const keep = new Set([...published, ...draftIds]);
+    const hiddenBuiltInPhotos = photoIds.filter((id) => !keep.has(id));
+    const eligible = uploadedIds.filter((id) => library.ids.includes(id) && !keep.has(id));
+    // Keep each deletion transaction below Firestore's size and rules-access limits.
+    const removed = eligible.slice(0, 5);
+    await queueRemoval(transaction, library, removed);
+    discardFromLibrary(library, removed);
+    library.hiddenBuiltInPhotos = hiddenBuiltInPhotos;
+    transaction.set(libraryRef, library);
+    return { hiddenBuiltInPhotos, removed, more: eligible.length > removed.length };
   });
 }
 

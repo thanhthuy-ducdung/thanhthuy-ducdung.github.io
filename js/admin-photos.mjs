@@ -1,6 +1,6 @@
 import { albumSlots, defaultAlbum, defaultSlotCount, fullPhoto, isLandscapeImage, isUploadedPhoto, landscapePhotoIds, maxAlbumPhotos, maxWeddingPhotos, photoIds, validAlbum, wideSlot } from './wedding-album.mjs?v=album-default-21';
 import { initAlbumPreview } from './admin-album-preview.mjs?v=album-confirm-photo';
-import { deleteUploadedPhoto, finishAlbumCleanup, listUploadedPhotos, loadAlbum, readOriginalPhoto, saveAlbum, trimAlbumLibrary, uploadAlbumPhoto } from './wedding-firebase.mjs?v=album-library-limit';
+import { clearAlbumLibrary, deleteUploadedPhoto, finishAlbumCleanup, listUploadedPhotos, loadAlbum, readHiddenBuiltInPhotos, readOriginalPhoto, saveAlbum, trimAlbumLibrary, uploadAlbumPhoto } from './wedding-firebase.mjs?v=album-clear-library';
 import { prepareAlbumPhoto } from './prepare-album-photo.mjs?v=original';
 
 const draftKey = 'wedding-album-draft';
@@ -31,7 +31,9 @@ export async function initPhotoSelection(confirmDeletion) {
   const upload = byId('photo-upload');
   const uploadStatus = byId('photo-upload-status');
   const libraryCount = byId('photo-library-count');
-  const [published, uploads] = await Promise.all([loadAlbum(), listUploadedPhotos()]);
+  const clearLibrary = byId('photo-library-clear');
+  const libraryStatus = byId('photo-library-status');
+  const [published, uploads, hiddenBuiltInPhotos] = await Promise.all([loadAlbum(), listUploadedPhotos(), readHiddenBuiltInPhotos()]);
   const landscapePhotos = new Set(landscapePhotoIds);
   await Promise.all(uploads.map(async ({ id, thumb }) => {
     if (await isLandscapeImage(thumb)) landscapePhotos.add(id);
@@ -47,6 +49,7 @@ export async function initPhotoSelection(confirmDeletion) {
   let uploading = true;
   let deleting = false;
   const controls = new Map();
+  const uploadedIds = new Set(uploads.map((photo) => photo.id));
 
   try {
     const draft = JSON.parse(localStorage.getItem(draftKey));
@@ -57,6 +60,9 @@ export async function initPhotoSelection(confirmDeletion) {
       frames = { ...draft.frames };
     }
   } catch { /* local drafts are optional */ }
+
+  const hiddenBuiltInIds = new Set(hiddenBuiltInPhotos);
+  const initialDraftIds = draftIds();
 
   function selection() {
     return { cover, slots: [...slots], photos: slots.filter((id) => id !== null), frames: { ...frames } };
@@ -71,16 +77,19 @@ export async function initPhotoSelection(confirmDeletion) {
     const needsLandscape = !landscapePhotos.has(slots[wideSlot]);
     landscapeHint.hidden = !needsLandscape;
     count.textContent = `${current.photos.length} / ${slots.length} ô album · Ảnh bìa ${photoLabel(cover)}`;
-    libraryCount.textContent = `${photoIds.length} ảnh có sẵn · ${knownPhotos.size - photoIds.length} / ${maxWeddingPhotos} ảnh tải từ máy`;
+    const builtInCount = controls.size - uploadedIds.size;
+    libraryCount.textContent = `${builtInCount} ảnh có sẵn · ${uploadedIds.size} / ${maxWeddingPhotos} ảnh tải từ máy`;
     save.disabled = saving || uploading || deleting || needsLandscape || !validAlbum(current);
     files.disabled = saving || uploading || deleting;
     folder.disabled = files.disabled;
     upload.disabled = files.disabled || (!files.files.length && !folder.files.length);
+    const protectedIds = draftIds();
+    clearLibrary.disabled = files.disabled || ![...controls.keys()].some((id) => !publishedIds.has(id) && !protectedIds.has(id));
     copy.disabled = !validAlbum(current);
     for (const [id, { album, coverButton, card, removeButton }] of controls) {
       album.checked = slots.includes(id);
-      album.disabled = saving || id === cover;
-      coverButton.disabled = saving;
+      album.disabled = saving || deleting || id === cover;
+      coverButton.disabled = saving || deleting;
       coverButton.setAttribute('aria-pressed', String(id === cover));
       coverButton.textContent = id === cover ? 'Ảnh bìa' : 'Chọn làm bìa';
       card.classList.toggle('is-selected', album.checked || id === cover);
@@ -100,7 +109,7 @@ export async function initPhotoSelection(confirmDeletion) {
   }
 
   function setSlot(slot, id) {
-    if (saving) return;
+    if (saving || deleting || (id !== null && !thumbnails.has(id))) return;
     if (slot === 'cover') {
       if (id === cover) return;
       const oldSlot = slots.indexOf(id);
@@ -125,13 +134,13 @@ export async function initPhotoSelection(confirmDeletion) {
   const preview = initAlbumPreview({
     selection, thumbnails, landscapePhotos, photoLabel, setSlot, confirmDeletion,
     addSlot() {
-      if (saving || slots.length >= maxAlbumPhotos) return;
+      if (saving || deleting || slots.length >= maxAlbumPhotos) return;
       slots.push(null);
       editSelection();
       return true;
     },
     removeSlot(slot) {
-      if (saving || slot < defaultSlotCount || slot >= slots.length) return false;
+      if (saving || deleting || slot < defaultSlotCount || slot >= slots.length) return false;
       slots.splice(slot, 1);
       for (let index = slot; index < slots.length; index += 1) {
         const next = frames[index + 1];
@@ -143,7 +152,7 @@ export async function initPhotoSelection(confirmDeletion) {
       return true;
     },
     adjustFrame(slot, frame) {
-      if (saving) return false;
+      if (saving || deleting) return false;
       if (frame) frames[slot] = frame;
       else delete frames[slot];
       saveDraft();
@@ -157,13 +166,21 @@ export async function initPhotoSelection(confirmDeletion) {
 
   function removePhotoCard(id) {
     const thumb = thumbnails.get(id);
-    knownPhotos.delete(id);
-    landscapePhotos.delete(id);
+    if (isUploadedPhoto(id)) {
+      knownPhotos.delete(id);
+      landscapePhotos.delete(id);
+      uploadedIds.delete(id);
+    }
     thumbnails.delete(id);
     controls.get(id)?.card.remove();
     controls.delete(id);
     if (thumb?.startsWith('blob:')) URL.revokeObjectURL(thumb);
-    if (slots.includes(id)) setSlot(slots.indexOf(id), null);
+    const slot = slots.indexOf(id);
+    if (slot !== -1) {
+      slots[slot] = null;
+      delete frames[slot];
+      saveDraft();
+    }
   }
 
   function appendPhoto(id, thumb, prepend = false) {
@@ -257,7 +274,37 @@ export async function initPhotoSelection(confirmDeletion) {
   }
 
   for (const { id, thumb } of uploads) appendPhoto(id, thumb);
-  for (const id of photoIds) appendPhoto(id, `assets/thumbs/${id}.webp`);
+  for (const id of photoIds) {
+    if (!hiddenBuiltInIds.has(id) || publishedIds.has(id) || initialDraftIds.has(id)) appendPhoto(id, `assets/thumbs/${id}.webp`);
+  }
+  clearLibrary.addEventListener('click', async () => {
+    if (clearLibrary.disabled) return;
+    if (!(await confirmDeletion('Xóa cả kho', '', 'Các ảnh chưa chọn sẽ được dọn khỏi kho. Ảnh có sẵn sẽ được ẩn, ảnh tải từ máy sẽ bị xóa khỏi kho. Ảnh đã chọn trong bản nháp hoặc đang trên thiệp sẽ được giữ lại.'))) return;
+    deleting = true;
+    refreshSelection();
+    libraryStatus.textContent = 'Đang dọn kho ảnh…';
+    const selected = draftIds();
+    const candidates = [...uploadedIds].filter((id) => !publishedIds.has(id));
+    try {
+      let result;
+      do {
+        result = await clearAlbumLibrary(selected, candidates);
+        for (const id of result.hiddenBuiltInPhotos) {
+          if (controls.has(id)) removePhotoCard(id);
+        }
+        result.removed.forEach(removePhotoCard);
+      } while (result.more);
+      libraryStatus.textContent = 'Đã dọn kho. Ảnh đã chọn vẫn còn. Bạn có thể tải bộ ảnh mới từ máy.';
+      await finishAlbumCleanup().catch(() => {
+        libraryStatus.textContent += ' Các tệp ảnh gốc còn lại sẽ được dọn khi mở lại kho.';
+      });
+    } catch {
+      libraryStatus.textContent = 'Chưa dọn xong kho ảnh. Bạn có thể bấm Xóa cả kho để thử lại.';
+    } finally {
+      deleting = false;
+      refreshSelection();
+    }
+  });
   for (const input of [files, folder]) {
     input.addEventListener('change', () => {
       if (input.files.length) {
@@ -305,6 +352,7 @@ export async function initPhotoSelection(confirmDeletion) {
         result.removed.forEach(removePhotoCard);
         evicted += result.removed.length;
         knownPhotos.add(photo.id);
+        uploadedIds.add(photo.id);
         const thumbUrl = URL.createObjectURL(new Blob([photo.thumb], { type: 'image/webp' }));
         if (await isLandscapeImage(thumbUrl)) landscapePhotos.add(photo.id);
         appendPhoto(photo.id, thumbUrl, true);

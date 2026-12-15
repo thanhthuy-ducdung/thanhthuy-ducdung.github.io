@@ -8,7 +8,7 @@
   <title>Quản lý khách mời</title>
   <meta name="theme-color" content="#f7f1e8">
   <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png">
-  <link rel="stylesheet" href="css/admin.css?v=album-picker-scroll">
+  <link rel="stylesheet" href="css/admin.css?v=album-clear-library">
 </head>
 <body>
 <main class="admin">
@@ -141,7 +141,11 @@
       </section>
       <details class="photo-library">
         <summary>Kho ảnh · <span id="photo-library-count">Đang tải…</span></summary>
-        <p class="hint">Kho giữ tối đa 30 ảnh tải lên. Khi kho đầy, ảnh tải lên cũ nhất chưa được chọn sẽ tự nhường chỗ cho ảnh mới.</p>
+        <div class="photo-library-tools">
+          <p>Kho giữ tối đa 30 ảnh tải lên. Khi đầy, ảnh tải lên cũ nhất chưa được chọn sẽ nhường chỗ cho ảnh mới.</p>
+          <button id="photo-library-clear" class="btn small danger" type="button" disabled>Xóa cả kho</button>
+        </div>
+        <p id="photo-library-status" role="status"></p>
         <div class="photo-picker-grid" id="photo-picker-grid"></div>
       </details>
     </section>
@@ -168,6 +172,6 @@
   </div>
   <div id="album-choose-grid" class="album-choose-grid"></div>
 </dialog>
-<script src="js/admin.js?v=album-confirm-photo"></script>
+<script src="js/admin.js?v=album-clear-library"></script>
 </body>
 </html>

@@ -41,10 +41,14 @@ service cloud.firestore {
     match /site/albumLibrary {
       allow get: if admin();
       allow create, update: if admin()
-        && request.resource.data.keys().hasOnly(['ids', 'cleanup'])
+        && request.resource.data.keys().hasOnly(['ids', 'cleanup', 'hiddenBuiltInPhotos'])
         && request.resource.data.ids is list && request.resource.data.ids.size() <= 30
         && request.resource.data.ids.toSet().size() == request.resource.data.ids.size()
-        && request.resource.data.cleanup is map;
+        && request.resource.data.cleanup is map
+        && (!('hiddenBuiltInPhotos' in request.resource.data) || (
+          request.resource.data.hiddenBuiltInPhotos is list
+          && request.resource.data.hiddenBuiltInPhotos.size() <= 67
+          && request.resource.data.hiddenBuiltInPhotos.toSet().size() == request.resource.data.hiddenBuiltInPhotos.size()));
     }
     function albumUsesPhoto(id) {
       let album = get(/databases/$(database)/documents/site/album).data;
