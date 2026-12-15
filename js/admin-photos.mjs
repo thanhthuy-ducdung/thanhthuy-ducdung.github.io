@@ -1,6 +1,6 @@
 import { albumSlots, defaultAlbum, fullPhoto, isLandscapeImage, isUploadedPhoto, landscapePhotoIds, maxAlbumPhotos, maxWeddingPhotos, photoIds, validAlbum, wideSlot } from './wedding-album.mjs?v=album-editor-fit';
 import { initAlbumPreview } from './admin-album-preview.mjs?v=album-editor-fit';
-import { deleteUploadedPhoto, listUploadedPhotos, loadAlbum, readOriginalPhoto, saveAlbum, uploadAlbumPhoto } from './wedding-firebase.mjs?v=delete-upload';
+import { deleteUploadedPhoto, finishAlbumCleanup, listUploadedPhotos, loadAlbum, readOriginalPhoto, saveAlbum, trimAlbumLibrary, uploadAlbumPhoto } from './wedding-firebase.mjs?v=album-library-limit';
 import { prepareAlbumPhoto } from './prepare-album-photo.mjs?v=original';
 
 const draftKey = 'wedding-album-draft';
@@ -30,6 +30,7 @@ export async function initPhotoSelection(confirmDeletion) {
   const folder = byId('photo-folder');
   const upload = byId('photo-upload');
   const uploadStatus = byId('photo-upload-status');
+  const libraryCount = byId('photo-library-count');
   const [published, uploads] = await Promise.all([loadAlbum(), listUploadedPhotos()]);
   const landscapePhotos = new Set(landscapePhotoIds);
   await Promise.all(uploads.map(async ({ id, thumb }) => {
@@ -43,7 +44,7 @@ export async function initPhotoSelection(confirmDeletion) {
   let frames = { ...initial.frames };
   const thumbnails = new Map();
   let saving = false;
-  let uploading = false;
+  let uploading = true;
   let deleting = false;
   const controls = new Map();
 
@@ -61,15 +62,20 @@ export async function initPhotoSelection(confirmDeletion) {
     return { cover, slots: [...slots], photos: slots.filter((id) => id !== null), frames: { ...frames } };
   }
 
+  function draftIds() {
+    return new Set([cover, ...slots]);
+  }
+
   function refreshSelection() {
     const current = selection();
     const needsLandscape = !landscapePhotos.has(slots[wideSlot]);
     landscapeHint.hidden = !needsLandscape;
     count.textContent = `${current.photos.length} / ${slots.length} ô album · Ảnh bìa ${photoLabel(cover)}`;
+    libraryCount.textContent = `${knownPhotos.size - photoIds.length} / ${maxWeddingPhotos} ảnh tải lên`;
     save.disabled = saving || uploading || deleting || needsLandscape || !validAlbum(current);
-    files.disabled = uploading;
-    folder.disabled = uploading;
-    upload.disabled = uploading || (!files.files.length && !folder.files.length);
+    files.disabled = saving || uploading || deleting;
+    folder.disabled = files.disabled;
+    upload.disabled = files.disabled || (!files.files.length && !folder.files.length);
     copy.disabled = !validAlbum(current);
     for (const [id, { album, coverButton, card, removeButton }] of controls) {
       album.checked = slots.includes(id);
@@ -135,6 +141,17 @@ export async function initPhotoSelection(confirmDeletion) {
 
   function photoLabel(id) {
     return isUploadedPhoto(id) ? id.slice(7, 15).toUpperCase() : String(id);
+  }
+
+  function removePhotoCard(id) {
+    const thumb = thumbnails.get(id);
+    knownPhotos.delete(id);
+    landscapePhotos.delete(id);
+    thumbnails.delete(id);
+    controls.get(id)?.card.remove();
+    controls.delete(id);
+    if (thumb?.startsWith('blob:')) URL.revokeObjectURL(thumb);
+    if (slots.includes(id)) setSlot(slots.indexOf(id), null);
   }
 
   function appendPhoto(id, thumb, prepend = false) {
@@ -208,13 +225,11 @@ export async function initPhotoSelection(confirmDeletion) {
         refreshSelection();
         try {
           await deleteUploadedPhoto(id);
-          knownPhotos.delete(id);
-          thumbnails.delete(id);
-          controls.delete(id);
-          card.remove();
-          if (thumb.startsWith('blob:')) URL.revokeObjectURL(thumb);
-          if (slots.includes(id)) setSlot(slots.indexOf(id), null);
+          removePhotoCard(id);
           status.textContent = 'Đã xóa ảnh khỏi kho.';
+          await finishAlbumCleanup().catch(() => {
+            status.textContent = 'Đã xóa ảnh khỏi kho. Phần ảnh gốc còn lại sẽ được dọn khi mở lại kho.';
+          });
         } catch {
           status.textContent = 'Chưa xóa được ảnh. Nếu ảnh đang dùng trên thiệp, hãy thay ảnh và lưu trước.';
         } finally {
@@ -244,7 +259,7 @@ export async function initPhotoSelection(confirmDeletion) {
     });
   }
   upload.addEventListener('click', async () => {
-    if (uploading) return;
+    if (uploading || deleting || saving) return;
     const fromFolder = !files.files.length;
     const { images: selectedFiles, omitted } = collectPhotoFiles(fromFolder ? folder.files : files.files, fromFolder);
     if (!selectedFiles.length) {
@@ -260,6 +275,8 @@ export async function initPhotoSelection(confirmDeletion) {
     let added = 0;
     let duplicates = 0;
     let failed = 0;
+    let evicted = 0;
+    let blocked = 0;
     for (const [index, file] of selectedFiles.entries()) {
       uploadStatus.textContent = `Đang tải ảnh ${index + 1} / ${selectedFiles.length}…`;
       try {
@@ -268,17 +285,27 @@ export async function initPhotoSelection(confirmDeletion) {
           duplicates += 1;
           continue;
         }
-        await uploadAlbumPhoto(photo);
+        const result = await uploadAlbumPhoto(photo, draftIds);
+        if (!result.added) {
+          duplicates += 1;
+          continue;
+        }
+        result.removed.forEach(removePhotoCard);
+        evicted += result.removed.length;
         knownPhotos.add(photo.id);
         const thumbUrl = URL.createObjectURL(new Blob([photo.thumb], { type: 'image/webp' }));
         if (await isLandscapeImage(thumbUrl)) landscapePhotos.add(photo.id);
         appendPhoto(photo.id, thumbUrl, true);
-      } catch {
-        failed += 1;
+      } catch (error) {
+        if (error.message === 'album-library-full') blocked += 1;
+        else failed += 1;
         continue;
       }
       added += 1;
     }
+    uploadStatus.textContent = 'Đang dọn kho ảnh…';
+    let cleanupPending = false;
+    await finishAlbumCleanup().catch(() => { cleanupPending = true; });
     files.value = '';
     folder.value = '';
     uploading = false;
@@ -287,7 +314,10 @@ export async function initPhotoSelection(confirmDeletion) {
       `Đã tải ${added} ảnh vào kho.`,
       omitted ? `Đã bỏ qua ${omitted} ảnh ngoài 30 ảnh đầu của thư mục.` : '',
       duplicates ? `${duplicates} ảnh đã có trong kho.` : '',
-      failed ? `${failed} ảnh chưa tải được. Dùng JPG, PNG hoặc WebP tối đa 30 MB mỗi file.` : '',
+      evicted ? `Đã dọn ${evicted} ảnh cũ nhất chưa dùng.` : '',
+      blocked ? `Chưa tải ${blocked} ảnh vì kho đầy và các ảnh đang được chọn. Hãy bỏ chọn ảnh, rồi lưu thiệp nếu ảnh đang hiển thị.` : '',
+      failed ? `${failed} ảnh tải lên thất bại. Bạn thử lại với ảnh JPG, PNG hoặc WebP tối đa 30 MB mỗi file.` : '',
+      cleanupPending ? 'Ảnh gốc còn lại sẽ được dọn khi mở lại kho.' : '',
     ].filter(Boolean).join(' ');
   });
 
@@ -321,12 +351,27 @@ export async function initPhotoSelection(confirmDeletion) {
       publishedIds = new Set([next.cover, ...next.photos]);
       status.textContent = 'Đã cập nhật ảnh trên thiệp.';
       try { localStorage.removeItem(draftKey); } catch { /* optional draft */ }
-    } catch {
-      status.textContent = 'Chưa lưu được. Bạn thử lại nhé.';
+    } catch (error) {
+      status.textContent = error.message === 'album-photo-removed'
+        ? 'Có ảnh đã bị dọn ở phiên khác. Tải lại trang rồi chọn lại ảnh.'
+        : 'Chưa lưu được. Bạn thử lại nhé.';
     } finally {
       saving = false;
       refreshSelection();
     }
   });
   refreshSelection();
+  try {
+    if (uploads.length > maxWeddingPhotos) {
+      const removed = await trimAlbumLibrary(draftIds);
+      removed.forEach(removePhotoCard);
+      refreshSelection();
+    }
+    await finishAlbumCleanup();
+  } catch {
+    uploadStatus.textContent = 'Chưa dọn xong kho ảnh. Tải lại trang để thử lại.';
+  } finally {
+    uploading = false;
+    refreshSelection();
+  }
 }

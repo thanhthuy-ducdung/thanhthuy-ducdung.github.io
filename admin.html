@@ -136,7 +136,8 @@
         <iframe id="album-preview" title="Bản xem trước bìa và album thiệp cưới" hidden></iframe>
       </section>
       <details class="photo-library">
-        <summary>Kho ảnh</summary>
+        <summary>Kho ảnh · <span id="photo-library-count">Đang tải…</span></summary>
+        <p class="hint">Kho giữ tối đa 30 ảnh tải lên. Khi kho đầy, ảnh tải lên cũ nhất chưa được chọn sẽ tự nhường chỗ cho ảnh mới.</p>
         <div class="photo-picker-grid" id="photo-picker-grid"></div>
       </details>
     </section>
@@ -163,6 +164,6 @@
   </div>
   <div id="album-choose-grid" class="album-choose-grid"></div>
 </dialog>
-<script src="js/admin.js?v=album-editor-fit"></script>
+<script src="js/admin.js?v=album-library-limit"></script>
 </body>
 </html>

@@ -38,9 +38,17 @@ service cloud.firestore {
           request.resource.data.frames is map && request.resource.data.frames.size() <= 31))
         && !(request.resource.data.cover in request.resource.data.photos);
     }
+    match /site/albumLibrary {
+      allow get: if admin();
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['ids', 'cleanup'])
+        && request.resource.data.ids is list && request.resource.data.ids.size() <= 30
+        && request.resource.data.ids.toSet().size() == request.resource.data.ids.size()
+        && request.resource.data.cleanup is map;
+    }
     function albumUsesPhoto(id) {
       let album = get(/databases/$(database)/documents/site/album).data;
-      return album.cover == id || id in album.photos;
+      return album != null && (album.cover == id || id in album.photos);
     }
     match /albumUploads/{id} {
       allow get: if admin() || albumUsesPhoto(id);
