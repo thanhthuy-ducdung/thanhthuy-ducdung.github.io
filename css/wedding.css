@@ -164,9 +164,9 @@ button{cursor:pointer}
 .response-side{min-inline-size:0;margin:0;padding:0;border:0}
 .response-side legend{padding:0;font-size:.91rem;font-weight:600}
 .response-side-options,.wish-filter-options{display:flex;flex-wrap:wrap;column-gap:clamp(.85rem,4vw,1.65rem)}
-.response-side-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:.14rem .4rem;border:1px solid #dec9be;border-radius:999px;background:#f3e5de}
+.response-side-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;padding:.1rem .85rem;border:1px solid var(--line);border-radius:8px;background:#fffaf5}
 .response-side .response-side-options label,.wish-filter-options label{position:relative;display:flex;align-items:center;gap:.5rem;min-height:44px;color:var(--muted);font-size:.91rem;font-weight:600;line-height:1.25;white-space:nowrap;cursor:pointer}
-.response-side .response-side-options label{justify-content:center;color:var(--wine-deep)}
+.response-side .response-side-options label{justify-content:flex-start;color:var(--wine-deep)}
 .response-side-options label:has(input:checked),.wish-filter-options label:has(input:checked){color:var(--wine-deep)}
 .response-side-options label:has(input:focus-visible),.wish-filter-options label:has(input:focus-visible){outline:2px solid var(--wine);outline-offset:3px;border-radius:4px}
 .response-card .response-side input,.wish-filter-options input{appearance:none;display:grid;place-items:center;flex:none;width:1.05em;height:1.05em;min-height:0;margin:0;padding:0;border:1px solid #b9959c;border-radius:50%;background:transparent;font:inherit;cursor:pointer}
