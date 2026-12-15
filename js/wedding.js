@@ -259,56 +259,95 @@
     firstExtra?.focus({ preventScroll: true });
   });
 
-  const dataStore = import(new URL(`${assetPrefix}js/wedding-firebase.mjs?v=total-30`, document.baseURI).href);
+  const dataStore = import(new URL(`${assetPrefix}js/wedding-firebase.mjs?v=album-live`, document.baseURI).href);
   dataStore.catch(() => {});
   dataStore.then(async (store) => {
-    const album = await store.loadAlbum();
-    if (!album) return;
     const { albumSlots, applyPhotoFrame, createAlbumTile, fullPhoto, defaultAlbum, isLandscapeImage, isUploadedPhoto, landscapePhotoIds, validAlbum, wideSlot } = await import(new URL(`${assetPrefix}js/wedding-album.mjs?v=album-editor-fit`, document.baseURI).href);
-    if (!validAlbum(album)) return;
     const coverFrame = document.querySelector('.cover-photo');
-    const cover = coverFrame.querySelector('picture');
-    if (album.frames?.cover) applyPhotoFrame(coverFrame, album.frames.cover, 'cover');
-    if (album.cover !== defaultAlbum.cover) {
-      const uploaded = isUploadedPhoto(album.cover);
-      const full = uploaded ? await store.readUploadedPhoto(album.cover) : fullPhoto(album.cover, assetPrefix);
-      document.querySelector('.envelope-photo').src = uploaded ? full : `${assetPrefix}assets/thumbs/${album.cover}.webp`;
-      cover.querySelector('source').srcset = full;
-      cover.querySelector('img').src = full;
-      cover.querySelector('img').alt = 'Thanh Thúy và Đức Dũng trong ảnh cưới';
-    }
-    const activePhoto = lightbox.open && photos[photoIndex];
-    const currentPhoto = activePhoto && (activePhoto.href || activePhoto.full);
-    const originalPhotos = new Map(photos.map((photo) => [photo.full, photo]));
-    const loaded = new Map(await Promise.all(album.photos.map(async (id) => {
-      if (isUploadedPhoto(id)) {
-        let full;
-        return [id, { href: `#${id}`, thumb: await store.readUploadedPhoto(id, true), alt: 'Ảnh cưới Thanh Thúy và Đức Dũng',
-          loadFull: () => full || (full = store.readOriginalPhoto(id).catch((error) => { full = undefined; throw error; })) }];
-      }
-      const full = fullPhoto(id, assetPrefix);
-      return [id, originalPhotos.get(full) || { full, thumb: `${assetPrefix}assets/thumbs/${id}.webp`, alt: 'Ảnh cưới Thanh Thúy và Đức Dũng' }];
-    })));
+    const coverSource = coverFrame.querySelector('source');
+    const coverImage = coverFrame.querySelector('img');
+    const envelopeImage = document.querySelector('.envelope-photo');
+    const originalCover = {
+      full: coverImage.getAttribute('src'),
+      small: coverSource.getAttribute('srcset'),
+      envelope: envelopeImage.getAttribute('src'),
+      alt: coverImage.alt,
+    };
+    const defaultPhotos = new Map(photos.map((photo) => [photo.full, photo]));
     const landscapeIds = new Set(landscapePhotoIds);
-    await Promise.all([...loaded].filter(([id]) => isUploadedPhoto(id)).map(async ([id, photo]) => {
-      if (await isLandscapeImage(photo.thumb)) landscapeIds.add(id);
-    }));
-    const slots = albumSlots(album, (id) => landscapeIds.has(id));
-    while (slots.at(-1) === null) slots.pop();
-    const slotPhotos = slots.map((id, index) => {
-      const photo = loaded.get(id);
-      return photo ? { ...photo, wide: index === wideSlot && landscapeIds.has(id), frame: album.frames?.[index] } : null;
-    });
-    photos = slotPhotos.filter(Boolean);
-    albumTiles = slotPhotos.filter(Boolean).map(createAlbumTile);
-    renderAlbum();
-    albumSection.hidden = photos.length === 0;
-    for (const link of document.querySelectorAll('a[href="#album"]')) link.hidden = albumSection.hidden;
-    if (currentPhoto) {
-      const index = photos.findIndex((photo) => (photo.href || photo.full) === currentPhoto);
-      if (index === -1) lightbox.close();
-      else showPhoto(index);
+    let currentCoverId = defaultAlbum.cover;
+    let uploadedPhotos = new Map();
+    let displayedAlbum = '';
+    let latest = 0;
+
+    async function applyAlbum(album, revision, signature) {
+      const photoRequests = album.photos.map(async (id) => {
+        if (isUploadedPhoto(id)) {
+          if (uploadedPhotos.has(id)) return [id, uploadedPhotos.get(id)];
+          let full;
+          const thumb = await store.readUploadedPhoto(id, true);
+          const wide = await isLandscapeImage(thumb);
+          return [id, { href: `#${id}`, thumb, wide, alt: 'Ảnh cưới Thanh Thúy và Đức Dũng',
+            loadFull: () => full || (full = store.readOriginalPhoto(id).catch((error) => { full = undefined; throw error; })) }];
+        }
+        const full = fullPhoto(id, assetPrefix);
+        return [id, defaultPhotos.get(full) || { full, thumb: `${assetPrefix}assets/thumbs/${id}.webp`, alt: 'Ảnh cưới Thanh Thúy và Đức Dũng' }];
+      });
+      const coverChanged = album.cover !== currentCoverId;
+      const [entries, coverFull] = await Promise.all([
+        Promise.all(photoRequests),
+        coverChanged && isUploadedPhoto(album.cover) ? store.readUploadedPhoto(album.cover) : null,
+      ]);
+      if (revision !== latest) return;
+      const loaded = new Map(entries);
+      uploadedPhotos = new Map(entries.filter(([id]) => isUploadedPhoto(id)));
+      const isLandscape = (id) => landscapeIds.has(id) || uploadedPhotos.get(id)?.wide === true;
+      const slots = albumSlots(album, isLandscape);
+      const nextPhotos = slots.flatMap((id, index) => {
+        const photo = loaded.get(id);
+        return photo ? [{ ...photo, wide: index === wideSlot && isLandscape(id), frame: album.frames?.[index] }] : [];
+      });
+      const activePhoto = lightbox.open && photos[photoIndex];
+      const currentPhoto = activePhoto && (activePhoto.href || activePhoto.full);
+      const focusedHref = grid.contains(document.activeElement) && document.activeElement.getAttribute('href');
+      if (coverChanged) {
+        if (album.cover === defaultAlbum.cover) {
+          coverSource.srcset = originalCover.small;
+          coverImage.src = originalCover.full;
+          coverImage.alt = originalCover.alt;
+          envelopeImage.src = originalCover.envelope;
+        } else {
+          const full = coverFull || fullPhoto(album.cover, assetPrefix);
+          coverSource.srcset = full;
+          coverImage.src = full;
+          coverImage.alt = 'Thanh Thúy và Đức Dũng trong ảnh cưới';
+          envelopeImage.src = coverFull || `${assetPrefix}assets/thumbs/${album.cover}.webp`;
+        }
+        currentCoverId = album.cover;
+      }
+      applyPhotoFrame(coverFrame, album.frames?.cover, 'cover');
+      photos = nextPhotos;
+      albumTiles = nextPhotos.map(createAlbumTile);
+      renderAlbum();
+      displayedAlbum = signature;
+      albumSection.hidden = photos.length === 0;
+      for (const link of document.querySelectorAll('a[href="#album"]')) link.hidden = albumSection.hidden;
+      const findTile = (href) => Array.from(grid.children).find((tile) => tile.getAttribute('href') === href);
+      if (focusedHref) findTile(focusedHref)?.focus({ preventScroll: true });
+      if (currentPhoto) {
+        opener = findTile(currentPhoto) || grid.firstElementChild;
+        const index = photos.findIndex((photo) => (photo.href || photo.full) === currentPhoto);
+        if (index === -1) lightbox.close();
+        else showPhoto(index);
+      }
     }
+
+    store.watchAlbum((album) => {
+      const revision = ++latest;
+      if (!validAlbum(album)) return;
+      const signature = JSON.stringify(album);
+      if (signature !== displayedAlbum) applyAlbum(album, revision, signature).catch(() => { /* keep the visible album */ });
+    }, () => { /* keep the visible album */ });
   }).catch(() => { /* the original album is available offline */ });
 
   function handleForm(form, table, buildRow, confirmation) {

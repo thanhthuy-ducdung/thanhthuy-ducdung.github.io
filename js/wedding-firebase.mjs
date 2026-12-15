@@ -23,6 +23,12 @@ export async function loadAlbum() {
   return snapshot.data();
 }
 
+export function watchAlbum(next, error) {
+  return onSnapshot(albumRef, { includeMetadataChanges: true }, (snapshot) => {
+    if (!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) next(snapshot.data());
+  }, error);
+}
+
 export function saveAlbum(selection) {
   return runTransaction(db, async (transaction) => {
     const ids = [selection.cover, ...selection.photos].filter(isUploadedPhoto);
