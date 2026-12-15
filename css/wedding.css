@@ -236,13 +236,13 @@ button{cursor:pointer}
 body:has(.opening[open]) .wish-notice{display:none}
 @media(max-width:680px){.wish-notice{bottom:calc(4.4rem + env(safe-area-inset-bottom,0px))}}
 .quick-nav{display:none}
-.lightbox{background:#1f1718;color:#fff8ee;width:min(95vw,67rem);max-width:none;max-height:96dvh;border:0;border-radius:7px;padding:0}
+.lightbox{background:#1f1718;color:#fff8ee;width:min(95vw,67rem);max-width:none;max-height:96dvh;border:0;border-radius:16px;padding:0}
 .lightbox::backdrop{background:#181216d9}
 .lightbox-shell{padding:.55rem;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:.4rem}
 .lightbox-top,.lightbox-controls{display:flex;align-items:center;justify-content:space-between;padding-inline:.35rem}
 .lightbox-top span{font-variant-numeric:tabular-nums}
-.lightbox-button{height:46px;min-width:46px;background:#fff7ee14;color:#fff8ee;border:1px solid #fff7ee66;border-radius:5px;font-size:1.7rem;line-height:1}
-.lightbox img{height:min(72dvh,55rem);width:100%;object-fit:contain;touch-action:pan-y}
+.lightbox-button{height:46px;min-width:46px;background:#fff7ee14;color:#fff8ee;border:1px solid #fff7ee66;border-radius:10px;font-size:1.7rem;line-height:1}
+.lightbox img{justify-self:center;width:auto;height:auto;max-width:100%;max-height:min(72dvh,55rem);object-fit:contain;border-radius:10px;touch-action:pan-y}
 @media(min-width:681px){
   .forms{align-items:stretch}
   .response-card{display:flex;flex-direction:column}
