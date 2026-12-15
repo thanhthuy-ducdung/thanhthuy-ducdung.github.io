@@ -1,4 +1,8 @@
 (() => {
+  if (window.parent !== window && new URLSearchParams(location.search).get('album-preview') === '1') {
+    document.documentElement.classList.add('album-editor-preview');
+    return;
+  }
   const photoSelectionHash = new URL('#chọn-anh', location.href).hash.toLowerCase();
   function openPhotoSelection() {
     if (![photoSelectionHash, '#chon-anh'].includes(location.hash.toLowerCase())) return false;
@@ -214,7 +218,16 @@
       return anchor;
     });
   }
+  let displayedSlots;
   more.addEventListener('click', () => {
+    if (displayedSlots) {
+      const entries = displayedSlots.slice(initialPhotos.length);
+      albumExpanded = true;
+      grid.append(...entries);
+      more.hidden = true;
+      entries.find((entry) => entry.tagName === 'A')?.focus({ preventScroll: true });
+      return;
+    }
     const entries = albumEntries(photos.slice(initialPhotos.length));
     albumExpanded = true;
     grid.append(...entries);
@@ -227,9 +240,11 @@
   dataStore.then(async (store) => {
     const album = await store.loadAlbum();
     if (!album) return;
-    const { fullPhoto, defaultAlbum, isLandscapeImage, isUploadedPhoto, landscapePhotoIds, validAlbum } = await import(new URL(`${assetPrefix}js/wedding-album.mjs?v=landscape`, document.baseURI).href);
+    const { albumSlots, applyPhotoFrame, createAlbumTile, createEmptyAlbumTile, fullPhoto, defaultAlbum, isLandscapeImage, isUploadedPhoto, landscapePhotoIds, validAlbum, wideSlot } = await import(new URL(`${assetPrefix}js/wedding-album.mjs?v=album-editor`, document.baseURI).href);
     if (!validAlbum(album)) return;
-    const cover = document.querySelector('.cover-photo picture');
+    const coverFrame = document.querySelector('.cover-photo');
+    const cover = coverFrame.querySelector('picture');
+    if (album.frames?.cover) applyPhotoFrame(coverFrame, album.frames.cover, 'cover');
     if (album.cover !== defaultAlbum.cover) {
       const uploaded = isUploadedPhoto(album.cover);
       const full = uploaded ? await store.readUploadedPhoto(album.cover) : fullPhoto(album.cover, assetPrefix);
@@ -241,25 +256,29 @@
     const activePhoto = lightbox.open && photos[photoIndex];
     const currentPhoto = activePhoto && (activePhoto.href || activePhoto.full);
     const originalPhotos = new Map(photos.map((photo) => [photo.full, photo]));
-    photos = await Promise.all(album.photos.map(async (id) => {
+    const loaded = new Map(await Promise.all(album.photos.map(async (id) => {
       if (isUploadedPhoto(id)) {
         let full;
-        return { href: `#${id}`, thumb: await store.readUploadedPhoto(id, true), alt: 'Ảnh cưới Thanh Thúy và Đức Dũng',
-          loadFull: () => full || (full = store.readOriginalPhoto(id).catch((error) => { full = undefined; throw error; })) };
+        return [id, { href: `#${id}`, thumb: await store.readUploadedPhoto(id, true), alt: 'Ảnh cưới Thanh Thúy và Đức Dũng',
+          loadFull: () => full || (full = store.readOriginalPhoto(id).catch((error) => { full = undefined; throw error; })) }];
       }
       const full = fullPhoto(id, assetPrefix);
-      return originalPhotos.get(full) || { full, thumb: `${assetPrefix}assets/thumbs/${id}.webp`, alt: 'Ảnh cưới Thanh Thúy và Đức Dũng' };
+      return [id, originalPhotos.get(full) || { full, thumb: `${assetPrefix}assets/thumbs/${id}.webp`, alt: 'Ảnh cưới Thanh Thúy và Đức Dũng' }];
+    })));
+    const landscapeIds = new Set(landscapePhotoIds);
+    await Promise.all([...loaded].filter(([id]) => isUploadedPhoto(id)).map(async ([id, photo]) => {
+      if (await isLandscapeImage(photo.thumb)) landscapeIds.add(id);
     }));
-    const candidates = await Promise.all(album.photos.map((id, index) =>
-      isUploadedPhoto(id) ? isLandscapeImage(photos[index].thumb) : landscapePhotoIds.has(id)));
-    const wideIndex = candidates[3] ? 3 : candidates.findIndex(Boolean);
-    if (wideIndex !== -1) {
-      const [widePhoto] = photos.splice(wideIndex, 1);
-      widePhoto.wide = true;
-      photos.splice(Math.min(3, photos.length), 0, widePhoto);
-    }
-    grid.replaceChildren(...albumEntries(albumExpanded ? photos : photos.slice(0, initialPhotos.length)));
-    more.hidden = albumExpanded || photos.length <= initialPhotos.length;
+    const slots = albumSlots(album, (id) => landscapeIds.has(id));
+    while (slots.at(-1) === null) slots.pop();
+    const slotPhotos = slots.map((id, index) => {
+      const photo = loaded.get(id);
+      return photo ? { ...photo, wide: index === wideSlot && landscapeIds.has(id), frame: album.frames?.[index] } : null;
+    });
+    photos = slotPhotos.filter(Boolean);
+    displayedSlots = slotPhotos.map((photo, index) => photo ? createAlbumTile(photo) : createEmptyAlbumTile(index === wideSlot));
+    grid.replaceChildren(...(albumExpanded ? displayedSlots : displayedSlots.slice(0, initialPhotos.length)));
+    more.hidden = albumExpanded || displayedSlots.length <= initialPhotos.length;
     albumSection.hidden = photos.length === 0;
     for (const link of document.querySelectorAll('a[href="#album"]')) link.hidden = albumSection.hidden;
     if (currentPhoto) {

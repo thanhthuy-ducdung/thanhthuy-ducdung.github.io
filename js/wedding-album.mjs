@@ -13,7 +13,8 @@ export const defaultAlbum = {
 };
 
 export const maxWeddingPhotos = 30;
-export const maxAlbumPhotos = maxWeddingPhotos - 1;
+export const maxAlbumPhotos = 30;
+export const defaultSlotCount = 20;
 
 export const landscapePhotoIds = new Set([5408, 5484, 5490, 5749, 5781, 5845, 5985, 5986, 5990, 6286, 6528]);
 
@@ -39,6 +40,68 @@ export function validAlbum(album) {
     && album.photos.length <= maxAlbumPhotos
     && new Set(album.photos).size === album.photos.length
     && !album.photos.includes(album.cover) && album.photos.every(isAlbumPhoto));
+}
+
+export const wideSlot = 3;
+
+export function albumSlots(album, isLandscape) {
+  if (Array.isArray(album.slots)) {
+    const occupied = album.slots.filter((id) => id !== null);
+    if (album.slots.length >= defaultSlotCount && album.slots.length <= maxAlbumPhotos
+        && occupied.length === album.photos.length && occupied.every((id, index) => id === album.photos[index])) {
+      return [...album.slots];
+    }
+  }
+  const slots = [...album.photos];
+  if (!isLandscape(slots[wideSlot])) {
+    const index = slots.findIndex(isLandscape);
+    if (index !== -1) {
+      const [photo] = slots.splice(index, 1);
+      while (slots.length < wideSlot) slots.push(null);
+      slots.splice(wideSlot, 0, photo);
+    }
+  }
+  while (slots.length < defaultSlotCount) slots.push(null);
+  return slots;
+}
+
+export function frameSettings(settings, kind) {
+  const bounded = (value, min, max, fallback) =>
+    Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+  return {
+    fit: ['contain', 'cover'].includes(settings?.fit) ? settings.fit : kind === 'wide' ? 'contain' : 'cover',
+    x: bounded(settings?.x, 0, 100, 50),
+    y: bounded(settings?.y, 0, 100, kind === 'cover' ? 56 : 43),
+    zoom: settings?.fit === 'contain' ? 100 : bounded(settings?.zoom, 100, 180, 100),
+  };
+}
+
+export function applyPhotoFrame(frame, settings, kind) {
+  const { fit, x, y, zoom } = frameSettings(settings, kind);
+  frame.dataset.photoFit = fit;
+  frame.style.setProperty('--photo-position', `${x}% ${y}%`);
+  frame.style.setProperty('--photo-zoom', String(zoom / 100));
+}
+
+export function createAlbumTile(photo) {
+  const anchor = document.createElement('a');
+  anchor.href = photo.href || photo.full || '#';
+  if (photo.wide) anchor.classList.add('album-landscape');
+  const image = document.createElement('img');
+  image.alt = photo.alt || 'Ảnh cưới Thanh Thúy và Đức Dũng';
+  image.loading = 'lazy';
+  image.decoding = 'async';
+  image.src = photo.thumb;
+  anchor.append(image);
+  applyPhotoFrame(anchor, photo.frame, photo.wide ? 'wide' : 'portrait');
+  return anchor;
+}
+
+export function createEmptyAlbumTile(wide) {
+  const empty = document.createElement('span');
+  empty.className = 'album-empty-slot';
+  if (wide) empty.classList.add('album-landscape');
+  return empty;
 }
 
 export function fullPhoto(id, prefix = '') {

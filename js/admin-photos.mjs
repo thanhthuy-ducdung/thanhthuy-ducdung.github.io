@@ -1,4 +1,5 @@
-import { defaultAlbum, fullPhoto, isLandscapeImage, isUploadedPhoto, landscapePhotoIds, maxAlbumPhotos, maxWeddingPhotos, photoIds, validAlbum } from './wedding-album.mjs?v=landscape';
+import { albumSlots, defaultAlbum, fullPhoto, isLandscapeImage, isUploadedPhoto, landscapePhotoIds, maxAlbumPhotos, maxWeddingPhotos, photoIds, validAlbum, wideSlot } from './wedding-album.mjs?v=album-editor';
+import { initAlbumPreview } from './admin-album-preview.mjs?v=album-editor';
 import { deleteUploadedPhoto, listUploadedPhotos, loadAlbum, readOriginalPhoto, saveAlbum, uploadAlbumPhoto } from './wedding-firebase.mjs?v=delete-upload';
 import { prepareAlbumPhoto } from './prepare-album-photo.mjs?v=original';
 
@@ -38,7 +39,9 @@ export async function initPhotoSelection(confirmDeletion) {
   const initial = validAlbum(published) ? published : defaultAlbum;
   let publishedIds = new Set([initial.cover, ...initial.photos]);
   let cover = initial.cover;
-  let photos = new Set(initial.photos);
+  let slots = albumSlots(initial, (id) => landscapePhotos.has(id));
+  let frames = { ...initial.frames };
+  const thumbnails = new Map();
   let saving = false;
   let uploading = false;
   let deleting = false;
@@ -48,25 +51,28 @@ export async function initPhotoSelection(confirmDeletion) {
     const draft = JSON.parse(localStorage.getItem(draftKey));
     if (knownPhotos.has(draft?.cover) && Array.isArray(draft.photos)) {
       cover = draft.cover;
-      photos = new Set(draft.photos.filter((id) => id !== cover && knownPhotos.has(id)).slice(0, maxAlbumPhotos));
+      const draftPhotos = [...new Set(draft.photos.filter((id) => id !== cover && knownPhotos.has(id)))].slice(0, maxAlbumPhotos);
+      slots = albumSlots({ ...draft, photos: draftPhotos }, (id) => landscapePhotos.has(id));
+      frames = { ...draft.frames };
     }
   } catch { /* local drafts are optional */ }
 
   function selection() {
-    return { cover, photos: [...photos] };
+    return { cover, slots: [...slots], photos: slots.filter((id) => id !== null), frames: { ...frames } };
   }
 
   function refreshSelection() {
-    const needsLandscape = ![...photos].some((id) => landscapePhotos.has(id));
+    const current = selection();
+    const needsLandscape = !landscapePhotos.has(slots[wideSlot]);
     landscapeHint.hidden = !needsLandscape;
-    count.textContent = `${photos.size} / ${maxAlbumPhotos} ảnh album · Ảnh bìa ${photoLabel(cover)}`;
-    save.disabled = saving || uploading || deleting || needsLandscape || !validAlbum(selection());
+    count.textContent = `${current.photos.length} / ${slots.length} ô album · Ảnh bìa ${photoLabel(cover)}`;
+    save.disabled = saving || uploading || deleting || needsLandscape || !validAlbum(current);
     files.disabled = uploading;
     folder.disabled = uploading;
     upload.disabled = uploading || (!files.files.length && !folder.files.length);
-    copy.disabled = !validAlbum(selection());
+    copy.disabled = !validAlbum(current);
     for (const [id, { album, coverButton, card, removeButton }] of controls) {
-      album.checked = photos.has(id);
+      album.checked = slots.includes(id);
       album.disabled = saving || id === cover;
       coverButton.disabled = saving;
       coverButton.setAttribute('aria-pressed', String(id === cover));
@@ -74,19 +80,65 @@ export async function initPhotoSelection(confirmDeletion) {
       card.classList.toggle('is-selected', album.checked || id === cover);
       if (removeButton) removeButton.disabled = saving || uploading || deleting;
     }
+    preview.render();
+  }
+
+  function saveDraft() {
+    status.textContent = 'Có thay đổi chưa lưu lên thiệp.';
+    try { localStorage.setItem(draftKey, JSON.stringify(selection())); } catch { /* optional draft */ }
   }
 
   function editSelection() {
     refreshSelection();
-    status.textContent = 'Có thay đổi chưa lưu lên thiệp.';
-    try { localStorage.setItem(draftKey, JSON.stringify(selection())); } catch { /* optional draft */ }
+    saveDraft();
   }
+
+  function setSlot(slot, id) {
+    if (saving) return;
+    if (slot === 'cover') {
+      if (id === cover) return;
+      const oldSlot = slots.indexOf(id);
+      if (oldSlot !== -1) {
+        slots[oldSlot] = oldSlot === wideSlot && !landscapePhotos.has(cover) ? null : cover;
+        delete frames[oldSlot];
+      }
+      cover = id;
+    } else {
+      if (slots[slot] === id || id === cover || (slot === wideSlot && id !== null && !landscapePhotos.has(id))) return;
+      const oldSlot = slots.indexOf(id);
+      if (id !== null && oldSlot !== -1) {
+        slots[oldSlot] = oldSlot === wideSlot && !landscapePhotos.has(slots[slot]) ? null : slots[slot];
+        delete frames[oldSlot];
+      }
+      slots[slot] = id;
+    }
+    delete frames[slot];
+    editSelection();
+  }
+
+  const preview = initAlbumPreview({
+    selection, thumbnails, landscapePhotos, photoLabel, setSlot,
+    addSlot() {
+      if (saving || slots.length >= maxAlbumPhotos) return;
+      slots.push(null);
+      editSelection();
+      return true;
+    },
+    adjustFrame(slot, frame) {
+      if (saving) return false;
+      if (frame) frames[slot] = frame;
+      else delete frames[slot];
+      saveDraft();
+      return true;
+    },
+  });
 
   function photoLabel(id) {
     return isUploadedPhoto(id) ? id.slice(7, 15).toUpperCase() : String(id);
   }
 
   function appendPhoto(id, thumb, prepend = false) {
+    thumbnails.set(id, thumb);
     const card = document.createElement('article');
     card.className = 'photo-picker-card';
     const preview = document.createElement('button');
@@ -122,25 +174,22 @@ export async function initPhotoSelection(confirmDeletion) {
     album.setAttribute('aria-label', `Thêm ảnh ${labelText} vào album`);
     label.append(album, 'Album');
     album.addEventListener('change', () => {
-      if (album.checked && photos.size >= maxAlbumPhotos) {
-        album.checked = false;
-        status.textContent = `Album đã đủ ${maxAlbumPhotos} ảnh. Bỏ một ảnh để thêm ảnh khác.`;
-        return;
+      if (album.checked) {
+        const slot = slots[wideSlot] === null && landscapePhotos.has(id) ? wideSlot
+          : slots.findIndex((photo, index) => photo === null && index !== wideSlot);
+        if (slot === -1) {
+          album.checked = false;
+          status.textContent = 'Chọn một ô để thay ảnh, hoặc bấm dấu + để thêm ô.';
+        } else setSlot(slot, id);
+      } else {
+        setSlot(slots.indexOf(id), null);
       }
-      if (album.checked) photos.add(id);
-      else photos.delete(id);
-      editSelection();
     });
 
     const coverButton = document.createElement('button');
     coverButton.type = 'button';
     coverButton.className = 'btn small';
-    coverButton.addEventListener('click', () => {
-      if (cover === id) return;
-      if (photos.delete(id)) photos.add(cover);
-      cover = id;
-      editSelection();
-    });
+    coverButton.addEventListener('click', () => setSlot('cover', id));
     card.append(preview, caption, label, coverButton);
     let removeButton;
     if (isUploadedPhoto(id)) {
@@ -160,10 +209,11 @@ export async function initPhotoSelection(confirmDeletion) {
         try {
           await deleteUploadedPhoto(id);
           knownPhotos.delete(id);
+          thumbnails.delete(id);
           controls.delete(id);
           card.remove();
           if (thumb.startsWith('blob:')) URL.revokeObjectURL(thumb);
-          if (photos.delete(id)) editSelection();
+          if (slots.includes(id)) setSlot(slots.indexOf(id), null);
           status.textContent = 'Đã xóa ảnh khỏi kho.';
         } catch {
           status.textContent = 'Chưa xóa được ảnh. Nếu ảnh đang dùng trên thiệp, hãy thay ảnh và lưu trước.';
@@ -247,7 +297,8 @@ export async function initPhotoSelection(confirmDeletion) {
     largeImage.removeAttribute('src');
   });
   copy.addEventListener('click', async () => {
-    const value = `Ảnh bìa: ${cover}\nAlbum (${photos.size} ảnh): ${[...photos].join(', ')}`;
+    const { photos } = selection();
+    const value = `Ảnh bìa: ${cover}\nAlbum (${photos.length} ảnh): ${photos.join(', ')}`;
     try {
       await navigator.clipboard.writeText(value);
       status.textContent = 'Đã sao chép danh sách ảnh.';

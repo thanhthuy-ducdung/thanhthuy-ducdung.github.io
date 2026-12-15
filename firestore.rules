@@ -24,12 +24,18 @@ service cloud.firestore {
       }
       allow get: if true;
       allow create, update: if admin()
-        && request.resource.data.keys().hasOnly(['cover', 'photos'])
+        && request.resource.data.keys().hasOnly(['cover', 'photos', 'slots', 'frames'])
         && (request.resource.data.cover in allowedPhotos()
           || (request.resource.data.cover is string && request.resource.data.cover.matches('upload-[0-9a-f]{64}')))
         && request.resource.data.photos is list
-        && request.resource.data.photos.size() <= 29
+        && request.resource.data.photos.size() <= 30
         && request.resource.data.photos.toSet().size() == request.resource.data.photos.size()
+        && (!('slots' in request.resource.data) || (
+          request.resource.data.slots is list
+          && request.resource.data.slots.size() >= 20 && request.resource.data.slots.size() <= 30
+          && request.resource.data.slots.removeAll([null]) == request.resource.data.photos))
+        && (!('frames' in request.resource.data) || (
+          request.resource.data.frames is map && request.resource.data.frames.size() <= 31))
         && !(request.resource.data.cover in request.resource.data.photos);
     }
     function albumUsesPhoto(id) {
