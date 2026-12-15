@@ -249,6 +249,9 @@ body:has(.opening[open]) .wish-notice{display:none}
   .response-card button[type=submit]{margin-top:auto}
   .response-card .wish-message{flex:1;grid-template-rows:auto minmax(0,1fr)}
   .response-card .wish-message textarea{height:100%;resize:none}
+  /* Let the wide photo set the row height without cropping it. */
+  .album-grid > a.album-landscape + a:not(.album-empty-slot,.album-add-slot){position:relative;align-self:stretch;aspect-ratio:auto;min-height:0}
+  .album-grid > a.album-landscape + a > img{position:absolute;inset:0}
 }
 @media(max-width:680px){
   .falling-hearts span:nth-child(even){display:none}
