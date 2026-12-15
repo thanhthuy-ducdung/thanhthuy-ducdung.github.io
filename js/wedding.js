@@ -149,7 +149,6 @@
   const initialPhotos = Array.from(grid.querySelectorAll('a')).map((anchor) => ({
     full: anchor.getAttribute('href'), thumb: anchor.querySelector('img').getAttribute('src'), alt: anchor.querySelector('img').alt,
   }));
-  const albumPreviewSource = (full, thumb) => full.includes('?v=hd') ? thumb : full;
   const additionalPhotos = [5397, 5500, 5605, 5719, 5870, 6030, 6137, 6343, 6528, 6701, 6773, 7146];
   let photos = initialPhotos.concat(additionalPhotos.map((id) => {
     const isOutdoor = id <= 6286;
@@ -212,7 +211,7 @@
       const image = document.createElement('img');
       anchor.href = photo.href || photo.full;
       if (photo.wide) anchor.className = 'album-landscape';
-      image.src = albumPreviewSource(photo.full, photo.thumb);
+      image.src = photo.full;
       image.alt = photo.alt;
       image.loading = 'lazy';
       image.decoding = 'async';
@@ -270,7 +269,6 @@
     const envelopeImage = document.querySelector('.envelope-photo');
     const originalCover = {
       full: coverImage.getAttribute('src'),
-      small: coverSource.getAttribute('srcset'),
       envelope: envelopeImage.getAttribute('src'),
       alt: coverImage.alt,
     };
@@ -286,9 +284,9 @@
         if (isUploadedPhoto(id)) {
           if (uploadedPhotos.has(id)) return [id, uploadedPhotos.get(id)];
           let full;
-          const thumb = await store.readUploadedPhoto(id, true);
-          const wide = await isLandscapeImage(thumb);
-          return [id, { href: `#${id}`, thumb, wide, alt: 'Ảnh cưới Thanh Thúy và Đức Dũng',
+          const preview = await store.readUploadedPhoto(id);
+          const wide = await isLandscapeImage(preview);
+          return [id, { href: `#${id}`, thumb: preview, wide, alt: 'Ảnh cưới Thanh Thúy và Đức Dũng',
             loadFull: () => full || (full = store.readOriginalPhoto(id).catch((error) => { full = undefined; throw error; })) }];
         }
         const full = fullPhoto(id, assetPrefix);
@@ -313,7 +311,7 @@
       const focusedHref = grid.contains(document.activeElement) && document.activeElement.getAttribute('href');
       if (coverChanged) {
         if (album.cover === defaultAlbum.cover) {
-          coverSource.srcset = originalCover.small;
+          coverSource.srcset = originalCover.full;
           coverImage.src = originalCover.full;
           coverImage.alt = originalCover.alt;
           envelopeImage.src = originalCover.envelope;
@@ -330,7 +328,7 @@
       photos = nextPhotos;
       albumTiles = nextPhotos.map((photo) => createAlbumTile({
         ...photo,
-        thumb: photo.full ? albumPreviewSource(photo.full, photo.thumb) : photo.thumb,
+        thumb: photo.full || photo.thumb,
       }));
       renderAlbum();
       displayedAlbum = signature;
