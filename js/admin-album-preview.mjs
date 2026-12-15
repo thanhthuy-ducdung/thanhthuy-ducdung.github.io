@@ -1,6 +1,6 @@
-import { applyPhotoFrame, createAlbumTile, defaultAlbum, frameSettings, maxAlbumPhotos, wideSlot } from './wedding-album.mjs?v=album-editor-fit';
+import { applyPhotoFrame, createAlbumTile, defaultAlbum, defaultSlotCount, frameSettings, maxAlbumPhotos, wideSlot } from './wedding-album.mjs?v=album-editor-fit';
 
-export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photoLabel, setSlot, addSlot, adjustFrame }) {
+export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photoLabel, setSlot, addSlot, removeSlot, adjustFrame }) {
   const byId = (id) => document.getElementById(id);
   const iframe = byId('album-preview');
   const stage = byId('album-device-stage');
@@ -67,11 +67,16 @@ export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photo
     if (!hasPhoto) openChooser();
   }
 
+  function slotLink(index) {
+    const slot = grid.children[index];
+    return slot?.classList.contains('album-preview-extra') ? slot.firstElementChild : slot;
+  }
+
   function markCurrent() {
     if (!grid) return;
     coverLink.removeAttribute('aria-current');
     for (const tile of grid.querySelectorAll('[aria-current]')) tile.removeAttribute('aria-current');
-    activeFrame = active === 'cover' ? cover : active === null ? null : grid.children[active];
+    activeFrame = active === 'cover' ? cover : active === null ? null : slotLink(active);
     const link = active === 'cover' ? coverLink : activeFrame;
     link?.setAttribute('aria-current', 'true');
   }
@@ -107,7 +112,24 @@ export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photo
         edit(index, Boolean(thumb));
         if (event.target.classList.contains('album-edit-label')) openChooser();
       });
-      return tile;
+      if (index < defaultSlotCount) return tile;
+      const cell = document.createElement('div');
+      cell.className = 'album-preview-extra';
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'album-remove-slot';
+      remove.textContent = 'Xóa ô';
+      remove.setAttribute('aria-label', `Xóa ô ${index + 1}`);
+      remove.addEventListener('click', () => {
+        if (!removeSlot(index)) return;
+        if (active === index) active = null;
+        else if (typeof active === 'number' && active > index) active -= 1;
+        markCurrent();
+        updateControls();
+        slotLink(index)?.focus();
+      });
+      cell.append(tile, remove);
+      return cell;
     }));
     if (current.slots.length < maxAlbumPhotos) {
       const add = document.createElement('a');

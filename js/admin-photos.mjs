@@ -1,5 +1,5 @@
-import { albumSlots, defaultAlbum, fullPhoto, isLandscapeImage, isUploadedPhoto, landscapePhotoIds, maxAlbumPhotos, maxWeddingPhotos, photoIds, validAlbum, wideSlot } from './wedding-album.mjs?v=album-editor-fit';
-import { initAlbumPreview } from './admin-album-preview.mjs?v=album-device-preview';
+import { albumSlots, defaultAlbum, defaultSlotCount, fullPhoto, isLandscapeImage, isUploadedPhoto, landscapePhotoIds, maxAlbumPhotos, maxWeddingPhotos, photoIds, validAlbum, wideSlot } from './wedding-album.mjs?v=album-editor-fit';
+import { initAlbumPreview } from './admin-album-preview.mjs?v=album-remove-slot';
 import { deleteUploadedPhoto, finishAlbumCleanup, listUploadedPhotos, loadAlbum, readOriginalPhoto, saveAlbum, trimAlbumLibrary, uploadAlbumPhoto } from './wedding-firebase.mjs?v=album-library-limit';
 import { prepareAlbumPhoto } from './prepare-album-photo.mjs?v=original';
 
@@ -71,7 +71,7 @@ export async function initPhotoSelection(confirmDeletion) {
     const needsLandscape = !landscapePhotos.has(slots[wideSlot]);
     landscapeHint.hidden = !needsLandscape;
     count.textContent = `${current.photos.length} / ${slots.length} ô album · Ảnh bìa ${photoLabel(cover)}`;
-    libraryCount.textContent = `${knownPhotos.size - photoIds.length} / ${maxWeddingPhotos} ảnh tải lên`;
+    libraryCount.textContent = `${photoIds.length} ảnh có sẵn · ${knownPhotos.size - photoIds.length} / ${maxWeddingPhotos} ảnh tải từ máy`;
     save.disabled = saving || uploading || deleting || needsLandscape || !validAlbum(current);
     files.disabled = saving || uploading || deleting;
     folder.disabled = files.disabled;
@@ -127,6 +127,18 @@ export async function initPhotoSelection(confirmDeletion) {
     addSlot() {
       if (saving || slots.length >= maxAlbumPhotos) return;
       slots.push(null);
+      editSelection();
+      return true;
+    },
+    removeSlot(slot) {
+      if (saving || slot < defaultSlotCount || slot >= slots.length) return false;
+      slots.splice(slot, 1);
+      for (let index = slot; index < slots.length; index += 1) {
+        const next = frames[index + 1];
+        if (next) frames[index] = next;
+        else delete frames[index];
+      }
+      delete frames[slots.length];
       editSelection();
       return true;
     },
@@ -251,9 +263,9 @@ export async function initPhotoSelection(confirmDeletion) {
       if (input.files.length) {
         (input === files ? folder : files).value = '';
         const { images, omitted } = collectPhotoFiles(input.files, input === folder);
-        uploadStatus.textContent = omitted
-          ? `Sẽ tải ${images.length} ảnh đầu theo tên file. Bỏ qua ${omitted} ảnh còn lại.`
-          : '';
+        uploadStatus.textContent = images.length
+          ? `Đã chọn ${images.length} ảnh. Bấm Tải lên để lưu vào kho.${omitted ? ` Bỏ qua ${omitted} ảnh sau theo tên tệp.` : ''}`
+          : 'Thư mục hoặc tệp đã chọn chưa có ảnh JPG, PNG hoặc WebP.';
       } else uploadStatus.textContent = '';
       refreshSelection();
     });
