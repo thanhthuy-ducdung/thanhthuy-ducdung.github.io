@@ -1,5 +1,5 @@
 import { albumSlots, defaultAlbum, defaultSlotCount, fullPhoto, isLandscapeImage, isUploadedPhoto, landscapePhotoIds, maxAlbumPhotos, maxWeddingPhotos, photoIds, validAlbum, wideSlot } from './wedding-album.mjs?v=album-default-21';
-import { initAlbumPreview } from './admin-album-preview.mjs?v=album-inline-actions';
+import { initAlbumPreview } from './admin-album-preview.mjs?v=album-confirm-photo';
 import { deleteUploadedPhoto, finishAlbumCleanup, listUploadedPhotos, loadAlbum, readOriginalPhoto, saveAlbum, trimAlbumLibrary, uploadAlbumPhoto } from './wedding-firebase.mjs?v=album-library-limit';
 import { prepareAlbumPhoto } from './prepare-album-photo.mjs?v=original';
 
@@ -123,7 +123,7 @@ export async function initPhotoSelection(confirmDeletion) {
   }
 
   const preview = initAlbumPreview({
-    selection, thumbnails, landscapePhotos, photoLabel, setSlot,
+    selection, thumbnails, landscapePhotos, photoLabel, setSlot, confirmDeletion,
     addSlot() {
       if (saving || slots.length >= maxAlbumPhotos) return;
       slots.push(null);

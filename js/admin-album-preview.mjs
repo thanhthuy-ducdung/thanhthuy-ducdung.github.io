@@ -1,6 +1,6 @@
 import { applyPhotoFrame, createAlbumTile, defaultAlbum, defaultSlotCount, frameSettings, maxAlbumPhotos, wideSlot } from './wedding-album.mjs?v=album-default-21';
 
-export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photoLabel, setSlot, addSlot, removeSlot, adjustFrame }) {
+export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photoLabel, setSlot, addSlot, removeSlot, adjustFrame, confirmDeletion }) {
   const byId = (id) => document.getElementById(id);
   const iframe = byId('album-preview');
   const stage = byId('album-device-stage');
@@ -121,7 +121,10 @@ export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photo
         clear.className = 'album-clear-photo';
         clear.textContent = 'Xóa ảnh';
         clear.setAttribute('aria-label', `Xóa ảnh ô ${index + 1}`);
-        clear.addEventListener('click', () => {
+        clear.addEventListener('click', async () => {
+          const description = `Ảnh ở ô ${index + 1} sẽ được bỏ khỏi album và vẫn còn trong kho. Bạn có muốn xóa ảnh khỏi ô này?`;
+          if (!(await confirmDeletion('Xóa ảnh khỏi ô', photoLabel(id), description))) return;
+          if (selection().slots[index] !== id) return;
           setSlot(index, null);
           slotLink(index)?.focus();
         });
@@ -134,7 +137,13 @@ export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photo
       remove.className = 'album-remove-slot';
       remove.textContent = 'Xóa ô';
       remove.setAttribute('aria-label', `Xóa ô ${index + 1}`);
-      remove.addEventListener('click', () => {
+      remove.addEventListener('click', async () => {
+        const name = `Ô ${index + 1}`;
+        const description = id === null
+          ? `${name} sẽ được xóa khỏi album.`
+          : `${name} sẽ được xóa khỏi album. Ảnh trong ô vẫn còn trong kho.`;
+        if (!(await confirmDeletion('Xóa ô', name, description))) return;
+        if (selection().slots[index] !== id) return;
         if (!removeSlot(index)) return;
         if (active === index) active = null;
         else if (typeof active === 'number' && active > index) active -= 1;
