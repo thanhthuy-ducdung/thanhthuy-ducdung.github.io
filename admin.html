@@ -8,7 +8,7 @@
   <title>Quản lý khách mời</title>
   <meta name="theme-color" content="#f7f1e8">
   <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png">
-  <link rel="stylesheet" href="css/admin.css?v=album-editor-fit">
+  <link rel="stylesheet" href="css/admin.css?v=album-device-preview">
 </head>
 <body>
 <main class="admin">
@@ -110,12 +110,18 @@
       </div>
       <section class="album-workspace" aria-labelledby="album-workspace-title">
         <div class="album-workspace-head">
-          <h2 id="album-workspace-title">Xem trước thiệp</h2>
-          <div role="group" aria-label="Kích thước xem trước">
-            <button class="btn small" id="album-desktop" type="button" aria-pressed="true">Máy tính</button>
-            <button class="btn small" id="album-mobile" type="button" aria-pressed="false">Điện thoại</button>
+          <div>
+            <h2 id="album-workspace-title">Xem trước thiệp</h2>
+            <p>Bấm vào khung để chỉnh ảnh hoặc dùng dấu + để thêm ô.</p>
           </div>
-          <p>Bấm vào khung bìa hoặc ô album để chỉnh ảnh. Dùng dấu + để thêm ô.</p>
+          <div class="album-device-switch" role="group" aria-label="Thiết bị xem trước">
+            <button id="album-desktop" type="button" aria-pressed="true">
+              <span class="album-device-icon album-device-icon--laptop" aria-hidden="true"></span> Laptop
+            </button>
+            <button id="album-mobile" type="button" aria-pressed="false">
+              <span class="album-device-icon album-device-icon--phone" aria-hidden="true"></span> iPhone
+            </button>
+          </div>
         </div>
         <div id="photo-frame-controls" class="photo-frame-controls" hidden>
           <div class="photo-frame-actions">
@@ -133,7 +139,11 @@
           </div>
         </div>
         <p id="album-preview-status" role="status">Đang mở bản xem trước…</p>
-        <iframe id="album-preview" title="Bản xem trước bìa và album thiệp cưới" hidden></iframe>
+        <div class="album-device-stage" id="album-device-stage" data-device="desktop" hidden>
+          <div class="album-device">
+            <iframe id="album-preview" title="Bản xem trước bìa và album thiệp cưới"></iframe>
+          </div>
+        </div>
       </section>
       <details class="photo-library">
         <summary>Kho ảnh · <span id="photo-library-count">Đang tải…</span></summary>
@@ -164,6 +174,6 @@
   </div>
   <div id="album-choose-grid" class="album-choose-grid"></div>
 </dialog>
-<script src="js/admin.js?v=album-change-label"></script>
+<script src="js/admin.js?v=album-device-preview"></script>
 </body>
 </html>

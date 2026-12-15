@@ -102,15 +102,53 @@ input, select {
 .photo-picker-preview { width: min(95vw, 60rem); max-height: 95dvh; padding: .65rem; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
 .photo-picker-preview::backdrop { background: #23161bea; }
 .photo-picker-preview img { display: block; width: 100%; height: min(76dvh, 48rem); margin-top: .5rem; object-fit: contain; }
-.album-workspace { margin: 1rem 0; border: 1px solid var(--line); border-radius: 16px; background: var(--page); }
-.album-workspace-head { padding: .8rem 1rem; }
-.album-workspace-head h2 { margin: 0 0 .5rem; }
-.album-workspace-head p, #album-preview-status { margin: .6rem 0 0; color: var(--muted); }
-#album-preview-status { padding: 0 1rem .8rem; }
-.album-workspace-head [aria-pressed="true"] { color: #fff; background: var(--wine); }
-#album-preview { display: block; width: 100%; height: min(78vh, 820px); min-height: 360px; margin-inline: auto; border: 0; border-radius: 0 0 16px 16px; background: var(--page); }
-#album-preview.is-mobile { max-width: 390px; }
-#album-preview[hidden], .photo-frame-controls[hidden] { display: none; }
+.album-workspace { min-width: 0; margin: 1.25rem 0; border: 1px solid var(--line); border-radius: 22px; background: var(--page); }
+.album-workspace-head {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .9rem 1.25rem;
+  padding: clamp(1rem, 3vw, 1.6rem); border-bottom: 1px solid var(--line); border-radius: 21px 21px 0 0;
+  background: linear-gradient(115deg, var(--paper), #f3e4de);
+}
+.album-workspace-head h2 { margin: 0; font-size: clamp(1.38rem, 3vw, 1.9rem); line-height: 1.25; }
+.album-workspace-head p { margin: .35rem 0 0; color: var(--muted); font-size: .875rem; }
+.album-device-switch { display: inline-flex; gap: .2rem; padding: .25rem; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
+.album-device-switch button {
+  display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: .35rem .8rem;
+  border: 0; border-radius: 10px; background: transparent; color: var(--wine-deep); font: inherit; font-weight: 600; cursor: pointer;
+}
+.album-device-switch button[aria-pressed="true"] { color: #fff; background: var(--wine); box-shadow: 0 2px 5px #461a2826; }
+.album-device-icon { position: relative; display: inline-block; flex: none; border: 1.5px solid currentColor; }
+.album-device-icon--laptop { width: 1.06rem; height: .72rem; margin-bottom: .14rem; border-radius: 3px 3px 1px 1px; }
+.album-device-icon--laptop::after { content: ""; position: absolute; inset: auto -.21rem -.22rem; border-bottom: 2px solid; border-radius: 2px; }
+.album-device-icon--phone { width: .64rem; height: 1.04rem; border-radius: 4px; }
+.album-device-icon--phone::after { content: ""; position: absolute; inset: 1px 25% auto; border-top: 1px solid; }
+#album-preview-status { margin: 0; padding: .85rem 1rem; color: var(--muted); }
+.album-device-stage {
+  display: grid; place-items: center; min-width: 0; border-radius: 0 0 21px 21px;
+  padding: clamp(1.2rem, 4vw, 2.75rem) clamp(.55rem, 3.4vw, 2.1rem) clamp(1.8rem, 5vw, 3.4rem);
+  background: radial-gradient(ellipse at 50% 0, #faf1e9, transparent 72%), #eddfd7;
+}
+.album-device {
+  position: relative; width: 100%; min-width: 0; padding: .8rem .43rem .52rem;
+  border: 1px solid #646067; border-radius: 15px 15px 10px 10px; background: #302a30; box-shadow: 0 14px 26px #3921252e;
+}
+.album-device::before { content: ""; position: absolute; z-index: 1; left: 50%; top: .24rem; width: 5px; height: 5px; transform: translateX(-50%); background: #78707a; border-radius: 50%; pointer-events: none; }
+.album-device::after {
+  content: ""; position: absolute; bottom: -.58rem; left: -.35rem; right: -.35rem; height: .64rem;
+  border-radius: 2px 2px 12px 12px; background: linear-gradient(#bdb7bc, #898089); pointer-events: none;
+}
+#album-preview { display: block; width: 100%; height: clamp(360px, 69svh, 760px); border: 0; border-radius: 7px; background: var(--page); }
+.album-device-stage[data-device="mobile"] .album-device {
+  width: min(100%, 408px); padding: 1.1rem .5rem .7rem;
+  border-radius: 35px; background: #2c262d; box-shadow: 0 0 0 2px #b6a2a9, 0 16px 30px #39212536;
+}
+.album-device-stage[data-device="mobile"] #album-preview { height: clamp(460px, 74svh, 760px); border-radius: 24px; }
+.album-device-stage[data-device="mobile"] .album-device::before { top: .34rem; width: 3.35rem; height: .45rem; border-radius: 1rem; background: #151217; }
+.album-device-stage[data-device="mobile"] .album-device::after { bottom: .25rem; left: 39%; right: 39%; height: 3px; border-radius: 1rem; background: #8c828a; }
+.album-device-stage[hidden], .photo-frame-controls[hidden] { display: none; }
+@media (max-width: 480px) {
+  .album-device-switch { width: 100%; }
+  .album-device-switch button { flex: 1; }
+}
 .photo-frame-controls { position: sticky; top: 0; z-index: 2; padding: .65rem 1rem; border-block: 1px solid var(--line); background: var(--paper); }
 .photo-frame-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
 .photo-frame-actions strong { margin-right: auto; }

@@ -3,6 +3,7 @@ import { applyPhotoFrame, createAlbumTile, defaultAlbum, frameSettings, maxAlbum
 export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photoLabel, setSlot, addSlot, adjustFrame }) {
   const byId = (id) => document.getElementById(id);
   const iframe = byId('album-preview');
+  const stage = byId('album-device-stage');
   const panel = byId('photo-frame-controls');
   const dialog = byId('album-choose-dialog');
   const choices = byId('album-choose-grid');
@@ -101,7 +102,11 @@ export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photo
         tile.className = kind === 'wide' ? 'album-empty-slot album-landscape' : 'album-empty-slot';
         tile.textContent = kind === 'wide' ? 'Chọn ảnh ngang' : `Ô ${index + 1} · Chọn ảnh`;
       }
-      tile.addEventListener('click', (event) => { event.preventDefault(); edit(index, Boolean(thumb)); });
+      tile.addEventListener('click', (event) => {
+        event.preventDefault();
+        edit(index, Boolean(thumb));
+        if (event.target.classList.contains('album-edit-label')) openChooser();
+      });
       return tile;
     }));
     if (current.slots.length < maxAlbumPhotos) {
@@ -146,7 +151,7 @@ export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photo
   }
   for (const mode of ['desktop', 'mobile']) {
     byId(`album-${mode}`).addEventListener('click', () => {
-      iframe.classList.toggle('is-mobile', mode === 'mobile');
+      stage.dataset.device = mode;
       byId('album-desktop').setAttribute('aria-pressed', String(mode === 'desktop'));
       byId('album-mobile').setAttribute('aria-pressed', String(mode === 'mobile'));
     });
@@ -170,7 +175,7 @@ export function initAlbumPreview({ selection, thumbnails, landscapePhotos, photo
     cover.append(coverLink);
     cover.querySelector('picture').addEventListener('click', () => edit('cover', true));
     page.querySelectorAll('.hero-letter a, #album-more').forEach((element) => element.tabIndex = -1);
-    iframe.hidden = false;
+    stage.hidden = false;
     byId('album-preview-status').hidden = true;
     render();
   });
