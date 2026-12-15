@@ -313,10 +313,14 @@ body:has(.opening[open]) .wish-notice{display:none}
   .quick-nav:has(.quick-sound:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr)) 46px}
   .quick-nav a{min-height:46px;display:grid;place-items:center;border-radius:5px;color:var(--wine-deep);font-size:.88rem;font-weight:650}
   .quick-nav a.quick-primary{background:var(--wine);color:white}
-  .quick-nav .quick-sound{height:46px;padding:0;border-radius:8px;cursor:pointer}
+  .quick-nav .quick-sound{width:46px;height:46px;padding:0;border-radius:50%;cursor:pointer}
   .quick-sound svg{width:20px;height:20px}
   .quick-sound[aria-pressed=true] .quick-sound-slash{display:none}
   .lightbox{width:calc(100% - 1rem)}
 }
+@media(max-width:680px) and (prefers-reduced-motion:no-preference){
+  .quick-sound[aria-pressed=true] svg{animation:spin-music 3.8s linear infinite}
+}
+@keyframes spin-music{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.falling-hearts{display:none}.opening.is-opening,.opening.is-opening::backdrop,.opening.is-opening .envelope-flap,.opening.is-opening .envelope-seal,.opening.is-opening .envelope-photo{animation:none}*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 @media(max-height:560px){.envelope-photo{width:min(100%,10.5rem)}}
