@@ -240,7 +240,7 @@
   dataStore.then(async (store) => {
     const album = await store.loadAlbum();
     if (!album) return;
-    const { albumSlots, applyPhotoFrame, createAlbumTile, createEmptyAlbumTile, fullPhoto, defaultAlbum, isLandscapeImage, isUploadedPhoto, landscapePhotoIds, validAlbum, wideSlot } = await import(new URL(`${assetPrefix}js/wedding-album.mjs?v=album-editor`, document.baseURI).href);
+    const { albumSlots, applyPhotoFrame, createAlbumTile, createEmptyAlbumTile, fullPhoto, defaultAlbum, isLandscapeImage, isUploadedPhoto, landscapePhotoIds, validAlbum, wideSlot } = await import(new URL(`${assetPrefix}js/wedding-album.mjs?v=album-editor-fit`, document.baseURI).href);
     if (!validAlbum(album)) return;
     const coverFrame = document.querySelector('.cover-photo');
     const cover = coverFrame.querySelector('picture');

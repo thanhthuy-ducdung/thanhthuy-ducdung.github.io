@@ -91,6 +91,11 @@ export function createAlbumTile(photo) {
   image.alt = photo.alt || 'Ảnh cưới Thanh Thúy và Đức Dũng';
   image.loading = 'lazy';
   image.decoding = 'async';
+  if (photo.wide) {
+    image.addEventListener('load', () => {
+      anchor.style.setProperty('--photo-ratio', `${image.naturalWidth}/${image.naturalHeight}`);
+    });
+  }
   image.src = photo.thumb;
   anchor.append(image);
   applyPhotoFrame(anchor, photo.frame, photo.wide ? 'wide' : 'portrait');
