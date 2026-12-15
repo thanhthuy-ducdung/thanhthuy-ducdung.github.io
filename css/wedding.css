@@ -262,7 +262,7 @@ body:has(.quick-sound:not([hidden])) .wish-notice{bottom:4.45rem}
 .lightbox-button{height:46px;min-width:46px;background:#fff7ee14;color:#fff8ee;border:1px solid #fff7ee66;border-radius:10px;font-size:1.7rem;line-height:1}
 #lightbox-image{justify-self:center;width:auto;height:auto;max-width:100%;max-height:min(72dvh,55rem);object-fit:contain;border-radius:10px;touch-action:pan-y}
 @media(min-width:681px){
-  .invitation{width:100%}
+  .invitation{width:min(100%,67rem)}
   .forms{align-items:stretch}
   .response-card{display:flex;flex-direction:column}
   .response-card h3{display:flex;align-items:center;min-height:3.35rem}
