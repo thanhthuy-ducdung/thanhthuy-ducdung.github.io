@@ -236,21 +236,12 @@
   function renderAlbum() {
     const count = visiblePhotoCount();
     grid.replaceChildren(...albumTiles.slice(0, count));
-    more.hidden = count === albumTiles.length;
-    more.textContent = count < visiblePhotoCount(true) ? 'Xem toàn bộ album' : 'Xem ảnh còn lại';
+    more.hidden = count >= visiblePhotoCount(true);
   }
   renderAlbum();
   mobileAlbum.addEventListener('change', renderAlbum);
   more.addEventListener('click', () => {
-    const nextIndex = grid.childElementCount;
-    if (nextIndex >= visiblePhotoCount(true)) {
-      opener = more;
-      showPhoto(nextIndex);
-      lightbox.showModal();
-      closePhoto.focus();
-      return;
-    }
-    const firstExtra = albumTiles[nextIndex];
+    const firstExtra = albumTiles[grid.childElementCount];
     albumExpanded = true;
     renderAlbum();
     firstExtra?.focus({ preventScroll: true });
