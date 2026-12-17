@@ -97,6 +97,20 @@ service cloud.firestore {
         && request.resource.data.approved is bool;
       allow delete: if admin();
     }
+    match /envelopes/{id} {
+      function validEnvelope(data) {
+        return data.keys().hasOnly(['name', 'amount', 'side', 'note', 'created_at'])
+          && data.name is string && data.name.size() <= 60
+          && data.amount is int && data.amount >= 0 && data.amount <= 999999999999
+          && (data.side == '' || validSide(data.side))
+          && data.note is string && data.note.size() <= 250;
+      }
+      allow read, delete: if admin();
+      allow create: if admin() && validEnvelope(request.resource.data)
+        && request.resource.data.created_at == request.time;
+      allow update: if admin() && validEnvelope(request.resource.data)
+        && request.resource.data.created_at == resource.data.created_at;
+    }
     match /rsvps/{id} {
       allow read, delete: if admin();
       allow create: if request.resource.data.keys().hasOnly(['name', 'side', 'attending', 'guests', 'note', 'created_at'])

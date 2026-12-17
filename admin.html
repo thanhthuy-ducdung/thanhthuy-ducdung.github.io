@@ -8,7 +8,7 @@
   <title>Quản lý khách mời</title>
   <meta name="theme-color" content="#f7f1e8">
   <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png">
-  <link rel="stylesheet" href="css/admin.css?v=album-frame-orientation">
+  <link rel="stylesheet" href="css/admin.css?v=button-corners">
 </head>
 <body>
 <main class="admin">
@@ -46,6 +46,7 @@
     <nav class="admin-sections" aria-label="Mục quản lý">
       <a class="btn small" id="guest-section-link" href="#khach-moi">Khách mời</a>
       <a class="btn small" id="photo-section-link" href="#chon-anh">Chọn ảnh</a>
+      <a class="btn small" id="envelope-section-link" href="#kiem-ke">Kiểm kê sau cưới</a>
     </nav>
 
     <div id="guest-panel">
@@ -89,6 +90,55 @@
       <p id="wishEmpty" class="empty" hidden>Chưa có lời chúc nào.</p>
     </div>
     </div>
+
+    <section id="envelope-inventory" aria-labelledby="envelope-title" hidden>
+      <header class="envelope-inventory-head">
+        <h2 id="envelope-title">Kiểm kê sau cưới</h2>
+        <div class="envelope-inventory-tools">
+          <fieldset class="envelope-radio" id="envelope-filter">
+            <legend class="envelope-visually-hidden">Lọc theo bên nhận</legend>
+            <label><input type="radio" name="envelope-filter" value="all" checked>Tất cả</label>
+            <label><input type="radio" name="envelope-filter" value="Nhà trai">Nhà trai</label>
+            <label><input type="radio" name="envelope-filter" value="Nhà gái">Nhà gái</label>
+            <label><input type="radio" name="envelope-filter" value="">Chưa phân loại</label>
+          </fieldset>
+          <button class="btn small" id="envelope-export" type="button" disabled>Xuất CSV</button>
+        </div>
+      </header>
+      <dl class="envelope-totals">
+        <div><dt>Số phong bì</dt><dd id="envelope-count">0</dd></div>
+        <div><dt>Tổng tiền mừng</dt><dd id="envelope-total">0 ₫</dd></div>
+      </dl>
+      <form id="envelope-form" class="card envelope-form">
+        <h3 id="envelope-form-title">Thêm phong bì</h3>
+        <div class="envelope-fields">
+          <label>Tên người gửi<input id="envelope-name" name="name" maxlength="60" placeholder="Có thể để trống"></label>
+          <label>Số tiền (₫)<input id="envelope-amount" name="amount" inputmode="numeric" maxlength="16" placeholder="500.000" required></label>
+          <fieldset class="envelope-radio envelope-recipient">
+            <legend>Bên nhận</legend>
+            <label><input type="radio" name="side" value="" checked>Chưa phân loại</label>
+            <label><input type="radio" name="side" value="Nhà trai">Nhà trai</label>
+            <label><input type="radio" name="side" value="Nhà gái">Nhà gái</label>
+          </fieldset>
+          <label>Ghi chú<input name="note" id="envelope-note" maxlength="250" placeholder="Không bắt buộc"></label>
+        </div>
+        <div class="envelope-form-actions">
+          <button class="btn solid" id="envelope-submit" type="submit" disabled>Thêm phong bì</button>
+          <button class="btn" id="envelope-cancel" type="button" hidden>Hủy sửa</button>
+        </div>
+        <p class="envelope-status" id="envelope-status" role="status"></p>
+      </form>
+      <section class="envelope-list" aria-labelledby="envelope-list-title">
+        <h3 id="envelope-list-title">Danh sách phong bì</h3>
+        <p id="envelope-empty" class="empty">Đang tải danh sách…</p>
+        <div id="envelope-table-wrap" class="table-wrap" hidden>
+          <table id="envelope-table" aria-labelledby="envelope-list-title">
+            <thead><tr><th scope="col">Người gửi</th><th scope="col">Bên nhận</th><th scope="col">Số tiền</th><th scope="col">Ghi chú</th><th scope="col">Thao tác</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
 
     <section id="photo-selection" aria-labelledby="photo-selection-title" hidden>
       <div class="photo-picker-bar">
@@ -175,6 +225,6 @@
   <label class="album-choose-format">Kiểu khung <select id="album-choose-orientation"><option value="portrait">Dọc</option><option value="landscape">Ngang</option></select></label>
   <div id="album-choose-grid" class="album-choose-grid"></div>
 </dialog>
-<script src="js/admin.js?v=album-frame-orientation"></script>
+<script src="js/admin.js?v=envelope-filters"></script>
 </body>
 </html>

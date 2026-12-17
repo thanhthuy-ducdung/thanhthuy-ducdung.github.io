@@ -10,6 +10,7 @@
   let store;
   let auth;
   let photoSelection;
+  let envelopeInventory;
   let rsvps = [];
   let wishes = [];
   let stopSync = () => {};
@@ -49,6 +50,8 @@
     if ($('#photo-picker-preview').open) $('#photo-picker-preview').close();
     if ($('#album-choose-dialog').open) $('#album-choose-dialog').close();
     stopSync();
+    envelopeInventory?.close();
+    if ($('#delete-dialog').open) $('#delete-dialog').close('cancel');
     $('#refresh').disabled = false;
     $('#sync-status').textContent = '';
     rsvps = [];
@@ -313,35 +316,32 @@
     }
   }
 
-  // CSV that opens correctly in Excel with Vietnamese letters (UTF-8 BOM). Cells starting with = + - @ are neutralised.
-  function exportCsv() {
-    const safe = (v) => {
-      let s = v == null ? '' : String(v);
-      if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-      return `"${s.replace(/"/g, '""')}"`;
-    };
-    const lines = [['Thời gian', 'Tên', 'Bên', 'Tham dự', 'Số người', 'Lời nhắn'].map(safe).join(',')];
-    filteredRsvps().forEach((r) => {
-      lines.push([fmt(r.created_at), r.name, r.side, r.attending === 'Có' ? 'Sẽ đến' : 'Không đến', r.attending === 'Có' ? r.guests : 0, r.note].map(safe).join(','));
-    });
-    const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-    const a = el('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'khach-moi-thiep-cuoi.csv';
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  async function exportCsv() {
+    try {
+      const { downloadCsv } = await import('./admin-csv.mjs');
+      const header = ['Thời gian', 'Tên', 'Bên', 'Tham dự', 'Số người', 'Lời nhắn'];
+      const rows = filteredRsvps().map((r) =>
+        [fmt(r.created_at), r.name, r.side, r.attending === 'Có' ? 'Sẽ đến' : 'Không đến', r.attending === 'Có' ? r.guests : 0, r.note]);
+      downloadCsv('khach-moi-thiep-cuoi.csv', [header, ...rows]);
+    } catch {
+      say('Chưa xuất được CSV. Bạn thử lại nhé.', false);
+    }
   }
 
   // ----- start -----------------------------------------------------------
   function routePanel() {
     if (!session) return;
     const choosingPhotos = ['#chon-anh', new URL('#chọn-anh', location.href).hash].includes(location.hash);
-    $('#guest-panel').hidden = choosingPhotos;
+    const checkingEnvelopes = location.hash === '#kiem-ke';
+    const showingGuests = !choosingPhotos && !checkingEnvelopes;
+    $('#guest-panel').hidden = !showingGuests;
     $('#photo-selection').hidden = !choosingPhotos;
-    $('#guest-section-link').toggleAttribute('aria-current', !choosingPhotos);
+    $('#envelope-inventory').hidden = !checkingEnvelopes;
+    $('#guest-section-link').toggleAttribute('aria-current', showingGuests);
     $('#photo-section-link').toggleAttribute('aria-current', choosingPhotos);
+    $('#envelope-section-link').toggleAttribute('aria-current', checkingEnvelopes);
+    if (checkingEnvelopes) envelopeInventory.open();
+    else envelopeInventory.close();
     if (choosingPhotos && !photoSelection) {
       photoSelection = import('./admin-photos.mjs?v=album-frame-orientation').then(({ initPhotoSelection }) => initPhotoSelection(confirmDeletion)).catch(() => {
         photoSelection = null;
@@ -359,8 +359,18 @@
 
   async function init() {
     try {
-      store = await import('./wedding-firebase.mjs?v=live-updates');
+      const [firebase, { initEnvelopeInventory }] = await Promise.all([
+        import('./wedding-firebase.mjs?v=envelope-inventory'),
+        import('./admin-envelopes.mjs?v=envelope-filters'),
+      ]);
+      store = firebase;
       auth = await store.adminAuth();
+      envelopeInventory = initEnvelopeInventory($('#envelope-inventory'), {
+        watch: store.watchEnvelopes,
+        newId: () => store.newResponseId('envelopes'),
+        save: store.saveEnvelope,
+        remove: (id) => store.deleteResponse('envelopes', id),
+      }, confirmDeletion);
     } catch {
       show('setup');
       return;
@@ -379,7 +389,10 @@
     $('#delete-cancel').addEventListener('click', () => $('#delete-dialog').close('cancel'));
     $('#delete-confirm').addEventListener('click', () => $('#delete-dialog').close('delete'));
     $('#logout').addEventListener('click', () => auth.signOut().then(() => say('Đã đăng xuất.', true)).catch(() => say('Chưa đăng xuất được.', false)));
-    $('#refresh').addEventListener('click', startSync);
+    $('#refresh').addEventListener('click', () => {
+      if ($('#envelope-inventory').hidden) startSync();
+      else envelopeInventory.refresh();
+    });
     window.addEventListener('hashchange', routePanel);
     new ResizeObserver(updateWishPreviews).observe($('#wishAdmin'));
     $('#q').addEventListener('input', renderRsvps);

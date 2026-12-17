@@ -267,6 +267,14 @@ export function watchResponses(table, next, error) {
   }, error);
 }
 
+export function watchEnvelopes(next, error) {
+  return watchResponses('envelopes', next, error);
+}
+
+export function saveEnvelope(id, row, editing) {
+  return editing ? updateDoc(doc(db, 'envelopes', id), row) : saveResponse('envelopes', id, row);
+}
+
 export function deleteResponse(table, id) {
   return deleteDoc(doc(db, table, id));
 }
